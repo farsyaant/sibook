@@ -1,0 +1,5 @@
+participant_id,recording_id,csv_path,start_s,end_s,activity,split
+P001,R001,data/features/P001_R001.csv,0,30,READ_PHYSICAL,train
+P001,R001,data/features/P001_R001.csv,30,60,IDLE,train
+P001,R001,data/features/P001_R001.csv,60,90,AWAY,train
+P001,R001,data/features/P001_R001.csv,90,120,UNOBSERVABLE,train

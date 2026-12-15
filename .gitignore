@@ -1,0 +1,65 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ipynb_checkpoints/
+
+# Frontend / Next.js
+node_modules/
+.next/
+out/
+dist/
+build/
+.vercel/
+*.tsbuildinfo
+next-env.d.ts
+
+# Environment & credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Private datasets
+**/data/raw/
+**/data/features/
+**/data/processed/
+**/data/annotations/manifest*.csv
+!**/data/annotations/manifest_template.csv
+!**/data/annotations/manifest_example.csv
+
+# AI/ML models
+models/
+*.pt
+*.pth
+*.task
+*.onnx
+*.joblib
+*.pkl
+
+# Experiment outputs
+outputs/
+logs/
+*.log
+
+# Private media
+*.mp4
+*.mov
+*.avi
+*.webm
+
+# Editor & operating system
+.DS_Store
+.vscode/
+.idea/
+
+# Temporary files
+*.zip
+*_backup.py
+
+# Local development agent runtime
+**/.github/modernize/
