@@ -1,0 +1,95 @@
+@import "tailwindcss";
+
+:root {
+  --bg-page: #f7f9fc;
+  --bg-card: #ffffff;
+  --border-neutral: #e2e8f0;
+  --bevel-neutral: #cbd5e1;
+  --primary: #1cb0f6;
+  --primary-bevel: #1899d6;
+  --streak-amber: #ffc800;
+  --streak-orange: #ff9600;
+  --text-primary: #121c28;
+  --text-muted: #6e7881;
+}
+
+body {
+  background-color: var(--bg-page);
+  color: var(--text-primary);
+  font-family: var(--font-nunito), system-ui, -apple-system, sans-serif;
+}
+
+h1,
+h2,
+h3,
+h4,
+.font-display {
+  font-family: var(--font-quicksand), system-ui, -apple-system, sans-serif;
+}
+
+/* Tactile 3D Mechanical Bevel System */
+.tactile-card {
+  background-color: #ffffff;
+  border: 2px solid #e2e8f0;
+  box-shadow: 0 3px 0 0 #cbd5e1;
+}
+
+.tactile-btn-primary {
+  background-color: #1cb0f6;
+  color: #ffffff;
+  border: 2px solid #1899d6;
+  box-shadow: 0 4px 0 0 #1899d6;
+  transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.1s ease;
+}
+.tactile-btn-primary:hover:not(:disabled) {
+  filter: brightness(1.04);
+}
+.tactile-btn-primary:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 0 #1899d6;
+}
+
+.tactile-btn-secondary {
+  background-color: #ffffff;
+  color: #3e4850;
+  border: 2px solid #e2e8f0;
+  box-shadow: 0 4px 0 0 #cbd5e1;
+  transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.1s ease;
+}
+.tactile-btn-secondary:hover:not(:disabled) {
+  background-color: #f8f9ff;
+}
+.tactile-btn-secondary:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 0 #cbd5e1;
+}
+
+.tactile-btn-dark {
+  background-color: #121c28;
+  color: #ffffff;
+  border: 2px solid #0b1118;
+  box-shadow: 0 4px 0 0 #0b1118;
+  transition: transform 0.1s ease, box-shadow 0.1s ease;
+}
+.tactile-btn-dark:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 0 #0b1118;
+}
+
+@keyframes checkPulseGlow {
+  0%,
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(28, 176, 246, 0.45);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.07);
+    box-shadow: 0 0 0 12px rgba(28, 176, 246, 0);
+    opacity: 0.72;
+  }
+}
+
+.animate-check-pulse {
+  animation: checkPulseGlow 1.6s ease-in-out infinite;
+}
