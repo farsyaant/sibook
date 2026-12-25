@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="id">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tes API kamera SIBOOK</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; max-width: 720px; margin: 24px auto; padding: 0 16px; color: #1c2430; background: #fff; }
+  video { width: 100%; border-radius: 12px; background: #dfe5ec; transform: scaleX(-1); }
+  button { font: inherit; padding: 8px 16px; margin: 0 8px 8px 0; border: 1px solid #9aa7b5; border-radius: 8px; background: #f4f7fa; color: inherit; cursor: pointer; }
+  button:disabled { opacity: .45; cursor: default; }
+  #state { font-size: 28px; font-weight: 700; margin: 12px 0 0; }
+  #notice { min-height: 1.5em; margin: 4px 0 12px; }
+  table { border-collapse: collapse; width: 100%; }
+  td { border-bottom: 1px solid #dfe5ec; padding: 6px 0; }
+  td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+</style>
+<h1>Tes API kamera</h1>
+<p>Gambar hanya dikirim ke server di laptop ini dan tidak disimpan.</p>
+<video id="video" autoplay playsinline muted></video>
+<p id="state">Belum dimulai</p>
+<p id="notice" role="status"></p>
+<p>
+  <button id="start">Mulai</button>
+  <button id="pause" disabled>Jeda</button>
+  <button id="resume" disabled>Lanjut</button>
+  <button id="finish" disabled>Selesai</button>
+</p>
+<table>
+  <tr><td>READING</td><td id="reading_s">0</td></tr>
+  <tr><td>UNCERTAIN</td><td id="uncertain_s">0</td></tr>
+  <tr><td>ABSENT</td><td id="absent_s">0</td></tr>
+  <tr><td>Jeda kiriman gambar</td><td id="gap_s">0</td></tr>
+  <tr><td>Tidak membaca berturut-turut</td><td id="not_reading_for_s">0</td></tr>
+  <tr><td>Tidak di depan kamera berturut-turut</td><td id="absent_for_s">0</td></tr>
+  <tr><td>Alasan status</td><td id="reason">-</td></tr>
+  <tr><td>Jumlah peringatan</td><td id="warnings">0</td></tr>
+</table>
+<script>
+const $ = id => document.getElementById(id);
+const canvas = document.createElement("canvas");
+let socket, stream, timer, warnings = 0;
+
+function buttons(running, paused) {
+  $("start").disabled = running || paused;
+  $("pause").disabled = !running;
+  $("resume").disabled = !paused;
+  $("finish").disabled = !running && !paused;
+}
+
+function show(message) {
+  for (const key of ["reading_s", "uncertain_s", "absent_s", "gap_s", "not_reading_for_s", "absent_for_s"])
+    if (key in message) $(key).textContent = message[key].toFixed(1) + " dtk";
+  if (message.reason) $("reason").textContent = message.reason;
+}
+
+function sendFrame() {
+  const video = $("video");
+  if (!video.videoWidth || socket?.readyState !== WebSocket.OPEN || socket.bufferedAmount > 500000) return;
+  canvas.width = 640;
+  canvas.height = Math.round(640 * video.videoHeight / video.videoWidth);
+  canvas.getContext("2d").drawImage(video, 0, 0, canvas.width, canvas.height);
+  canvas.toBlob(blob => { if (blob && socket?.readyState === WebSocket.OPEN) socket.send(blob); }, "image/jpeg", 0.92);
+}
+
+function stop() {
+  clearInterval(timer);
+  stream?.getTracks().forEach(track => track.stop());
+  buttons(false, false);
+}
+
+$("start").onclick = async () => {
+  $("start").disabled = true;
+  $("notice").textContent = "Menyalakan kamera...";
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+  } catch (error) {
+    $("notice").textContent = "Kamera tidak bisa dibuka: " + error.message;
+    buttons(false, false);
+    return;
+  }
+  $("video").srcObject = stream;
+  warnings = 0;
+  $("warnings").textContent = 0;
+  socket = new WebSocket(`ws://${location.host}/ws/cv/${crypto.randomUUID()}`);
+  socket.onmessage = event => {
+    const message = JSON.parse(event.data);
+    if (message.type === "ready") {
+      $("notice").textContent = `Peringatan setelah ${message.warn_not_reading_s} detik tidak membaca atau ${message.warn_absent_s} detik tidak di depan kamera.`;
+      timer = setInterval(sendFrame, 100);
+      socket.send(JSON.stringify({ type: "start" }));
+    } else if (message.type === "status") {
+      show(message);
+      $("state").textContent = message.paused ? "DIJEDA" : message.state;
+      buttons(!message.paused, message.paused);
+    } else if (message.type === "warning") {
+      show(message);
+      $("warnings").textContent = ++warnings;
+      $("state").textContent = "Reading Not Detected";
+      $("notice").textContent = message.cause === "absent" ? "Kamu tidak terlihat di depan kamera." : "Aktivitas membaca tidak terdeteksi.";
+      buttons(false, true);
+    } else if (message.type === "summary") {
+      show(message);
+      $("state").textContent = "Selesai";
+      $("notice").textContent = "Ringkasan akhir ada di tabel.";
+      stop();
+    } else if (message.type === "error") {
+      $("notice").textContent = message.message;
+    }
+  };
+  socket.onclose = event => {
+    if (event.code !== 1000) {
+      $("state").textContent = "Terputus";
+      $("notice").textContent = event.reason || "Koneksi ke server terputus. Cek terminal.";
+    }
+    stop();
+  };
+};
+for (const action of ["pause", "resume", "finish"])
+  $(action).onclick = () => { $("notice").textContent = ""; socket.send(JSON.stringify({ type: action })); };
+</script>
+</html>
