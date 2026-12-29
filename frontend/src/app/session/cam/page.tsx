@@ -120,7 +120,7 @@ function CamSessionInner() {
     [videoRef]
   );
 
-  const [fullscreen, setFullscreen] = useState(false);
+  const [fullscreen, setFullscreen] = useState(true);
   const [ringLight, setRingLight] = useState(false);
   const [isLowLight, setIsLowLight] = useState(false);
 
@@ -172,6 +172,7 @@ function CamSessionInner() {
   const isFinishing = sesi.phase === "finishing";
 
   const hasSession = Boolean(sesi.session);
+  const cameraVisible = isReading || isPaused || isWarning;
 
   const canStart =
     !loading &&
@@ -581,16 +582,6 @@ function CamSessionInner() {
   return (
     <AppShell hideChrome>
       <div className="min-h-screen bg-[#f7f9fc] pb-10">
-        {/* Video harus tetap mounted selama controller aktif. */}
-        <video
-          ref={setVideoElementRef}
-          autoPlay
-          playsInline
-          muted
-          className="fixed w-px h-px opacity-0 pointer-events-none"
-          aria-hidden="true"
-        />
-
         {/* Top Bar */}
         <header className="sticky top-0 z-20 bg-white/95 backdrop-blur border-b-2 border-[#e2e8f0] px-4 sm:px-6 py-3">
           <div className="max-w-2xl mx-auto flex items-center justify-between">
@@ -870,12 +861,24 @@ function CamSessionInner() {
             </div>
 
             <div
-              className={`relative rounded-2xl overflow-hidden aspect-[4/3] flex items-center justify-center transition-all ${
+              className={`relative rounded-2xl overflow-hidden aspect-video flex items-center justify-center transition-all ${
                 ringLight
                   ? "bg-[#1e293b] border-[10px] border-[#fffef7] ring-4 ring-[#fff4cc] shadow-[0_0_45px_12px_rgba(255,250,230,0.95),inset_0_0_28px_rgba(255,252,240,0.85)]"
                   : "bg-[#1e293b] border-2 border-[#cbd5e1] shadow-[0_3px_0_0_#cbd5e1]"
               }`}
             >
+              {/* Video harus tetap mounted. Hanya tampilannya yang dicerminkan, bukan gambar yang dikirim ke server. */}
+              <video
+                ref={setVideoElementRef}
+                autoPlay
+                playsInline
+                muted
+                aria-label="Pratinjau kamera"
+                className={`absolute inset-0 w-full h-full object-contain -scale-x-100 pointer-events-none ${
+                  cameraVisible ? "" : "opacity-0"
+                }`}
+              />
+
               {ringLight && (
                 <div
                   className="pointer-events-none absolute inset-2 rounded-xl border-4 border-[#fffdf5]/90 shadow-[0_0_24px_rgba(255,253,240,0.9)]"
@@ -883,13 +886,15 @@ function CamSessionInner() {
                 />
               )}
 
-              <div className="text-center px-6 text-slate-300 space-y-2">
+              <div
+                className={`text-center px-6 text-slate-300 space-y-2 ${
+                  cameraVisible ? "hidden" : ""
+                }`}
+              >
                 {isConnecting ? (
                   <LoaderCircle className="w-9 h-9 mx-auto animate-spin text-[#1cb0f6]" />
                 ) : isDisconnected ? (
                   <CameraOff className="w-9 h-9 mx-auto text-amber-400" />
-                ) : hasSession ? (
-                  <Camera className="w-9 h-9 mx-auto text-[#2ed573]" />
                 ) : (
                   <CameraOff className="w-9 h-9 mx-auto text-slate-400" />
                 )}
@@ -899,11 +904,7 @@ function CamSessionInner() {
                     ? "Menyalakan kamera dan menghubungkan model AI..."
                     : isDisconnected
                       ? "Koneksi kamera atau server terputus."
-                      : isPaused
-                        ? "Sesi dijeda."
-                        : isReading
-                          ? "Kamera dan deteksi AI aktif."
-                          : "Kamera akan aktif saat sesi dimulai."}
+                      : "Kamera akan aktif saat sesi dimulai."}
                 </p>
               </div>
 
@@ -962,7 +963,7 @@ function CamSessionInner() {
                 </div>
               )}
 
-              {fullscreen && !(isLowLight && !ringLight) && (
+              {cameraVisible && fullscreen && !(isLowLight && !ringLight) && (
                 <div className="absolute inset-x-3 bottom-3 bg-slate-900/85 rounded-xl p-3 text-white text-xs">
                   Status deteksi: {stateLabel[sesi.state] ?? sesi.state}
                 </div>
