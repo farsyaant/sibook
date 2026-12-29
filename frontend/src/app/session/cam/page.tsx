@@ -68,7 +68,7 @@ function CamSessionInner() {
   const requestedMinutes = Number(searchParams.get("targetMinutes") ?? "25");
   const requestedPages = Number(searchParams.get("targetPages") ?? "20");
 
-  const targetMinutes =
+  const urlTargetMinutes =
     Number.isFinite(requestedMinutes) && requestedMinutes > 0
       ? requestedMinutes
       : 25;
@@ -82,6 +82,8 @@ function CamSessionInner() {
 
   const [books, setBooks] = useState<UserBook[]>([]);
   const [openSession, setOpenSession] = useState<ReadingSession | null>(null);
+  const targetMinutes =
+    (sesi.session ?? openSession)?.target_minutes ?? urlTargetMinutes;
 
   const [loading, setLoading] = useState(true);
   const [pageError, setPageError] = useState<string | null>(null);
@@ -109,12 +111,13 @@ function CamSessionInner() {
   const timerNotifiedSessionRef = useRef<string | null>(null);
   const localVideoRef = useRef<HTMLVideoElement | null>(null);
 
+  const { videoRef } = sesi;
   const setVideoElementRef = useCallback(
     (element: HTMLVideoElement | null) => {
       localVideoRef.current = element;
-      sesi.videoRef(element);
+      videoRef(element);
     },
-    [sesi]
+    [videoRef]
   );
 
   const [fullscreen, setFullscreen] = useState(false);
@@ -221,11 +224,16 @@ function CamSessionInner() {
   }, []);
 
   // Hentikan audio yang tersisa jika sesi selesai atau gagal.
+  const sessionId = sesi.session?.id;
   useEffect(() => {
     if (sesi.phase === "completed" || sesi.phase === "failed") {
       stopAllSounds();
     }
-  }, [sesi.phase]);
+    // Peringatan ke-4: sesi sudah ditutup di database, langsung tampilkan hasilnya.
+    if (sesi.phase === "failed" && sessionId) {
+      router.replace(`/session/done?sessionId=${encodeURIComponent(sessionId)}`);
+    }
+  }, [router, sesi.phase, sessionId]);
 
   // Deteksi pencahayaan redup secara lokal dari frame kamera untuk menyarankan Ring Light.
   useEffect(() => {
@@ -415,30 +423,6 @@ function CamSessionInner() {
       }
 
       // Jika target belum terpenuhi, tampilkan pop-up pengingat.
-      setProgressResult(result);
-      setShowFinishModal(true);
-    } finally {
-      setCheckingProgress(false);
-    }
-  }
-
-  // Memeriksa kelayakan sesi sebelum menyelesaikannya (dipakai juga saat batas peringatan tercapai).
-  async function handleCheckProgress() {
-    if (!hasSession || checkingProgress) return;
-
-    setCheckingProgress(true);
-    setActionError(null);
-
-    try {
-      const result = await sesi.checkProgress();
-
-      if (!result) {
-        setActionError(
-          sesi.error ?? "Progres sesi gagal diperiksa. Silakan coba lagi."
-        );
-        return;
-      }
-
       setProgressResult(result);
       setShowFinishModal(true);
     } finally {
@@ -1091,25 +1075,6 @@ function CamSessionInner() {
                   Coba sambungkan kembali
                 </button>
               )}
-            </div>
-          )}
-
-          {isFailed && (
-            <div className="rounded-2xl border-2 border-red-200 bg-red-50 p-4 space-y-2">
-              <h3 className="font-display font-bold text-red-800">
-                Batas peringatan tercapai
-              </h3>
-              <p className="text-xs text-red-700">
-                Sesi dihentikan oleh sistem karena batas peringatan telah
-                tercapai. Kamu masih dapat menyelesaikan pencatatan sesi.
-              </p>
-              <button
-                type="button"
-                onClick={() => void handleCheckProgress()}
-                className="tactile-btn-primary rounded-xl px-4 py-2 text-xs font-bold"
-              >
-                Lihat Hasil Sesi
-              </button>
             </div>
           )}
 

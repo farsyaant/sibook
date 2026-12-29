@@ -265,16 +265,24 @@ function TargetInner() {
           </div>
         </div>
       ) : (
-        <button
-          type="button"
-          onClick={() => {
-            setCancelError(null);
-            setConfirmingCancel(true);
-          }}
-          className="tactile-btn-secondary rounded-xl px-3.5 py-2 text-xs font-display font-bold text-[#93000a]"
-        >
-          Batalkan Sesi
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <Link
+            href={`/session/cam?bookId=${encodeURIComponent(openSession.user_book_id)}`}
+            className="tactile-btn-primary rounded-xl px-3.5 py-2 text-xs font-display font-bold"
+          >
+            Lanjutkan Sesi
+          </Link>
+          <button
+            type="button"
+            onClick={() => {
+              setCancelError(null);
+              setConfirmingCancel(true);
+            }}
+            className="tactile-btn-secondary rounded-xl px-3.5 py-2 text-xs font-display font-bold text-[#93000a]"
+          >
+            Batalkan Sesi
+          </button>
+        </div>
       )}
     </section>
   ) : null;

@@ -238,7 +238,7 @@ function DoneInner() {
   const statusDescription = isPassed
     ? "Bagus! Kamu berhasil menyelesaikan target sesi membaca."
     : isFailed
-      ? "Sesi membaca berakhir sebelum memenuhi ketentuan. Tetap semangat untuk mencoba lagi!"
+      ? "Sesi berhenti karena peringatan melebihi batas. Sesi ini tidak mendapat XP dan streak, tetapi kamu boleh mencoba lagi hari ini."
       : "Sesi sudah berakhir, tetapi target membaca belum terpenuhi.";
 
   return (
