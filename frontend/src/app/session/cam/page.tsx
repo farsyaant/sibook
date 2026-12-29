@@ -208,14 +208,10 @@ function CamSessionInner() {
     void loadData();
   }, [loadData]);
 
-  // Pasang halaman awal dari buku yang dipilih atau sesi yang dipulihkan.
+  // Hanya saat buku atau sesinya berganti, supaya halaman yang sudah diisi tidak hilang ketika dijeda.
   useEffect(() => {
-    if (sesi.session) {
-      setCurrentPage(sesi.session.start_page);
-    } else if (selectedBook && sesi.phase === "idle") {
-      setCurrentPage(selectedBook.current_page);
-    }
-  }, [selectedBook, sesi.session, sesi.phase]);
+    setCurrentPage(sessionStartPage);
+  }, [sessionStartPage]);
 
   // Bersihkan seluruh audio ketika halaman ditutup.
   useEffect(() => {
@@ -1302,20 +1298,25 @@ function CamSessionInner() {
                   Target sesi belum terpenuhi.
                 </h2>
                 {progressResult && (
-                  <p className="text-sm font-display font-bold text-[#e07800]">
-                    {progressResult.target_s > progressResult.active_s
-                      ? `Ayo, sisa ${Math.max(
-                          1,
-                          Math.ceil(
-                            (progressResult.target_s -
-                              progressResult.active_s) /
-                              60
-                          )
-                        )} menit lagi!`
-                      : "Ayo sedikit lagi untuk mencapai target membaca!"}
-                  </p>
+                  <div className="text-sm font-display font-bold text-[#e07800] space-y-1">
+                    {!progressResult.time_ok && (
+                      <p>
+                        Waktu kurang{" "}
+                        {formatClock(progressResult.target_s - progressResult.active_s)}
+                      </p>
+                    )}
+                    {!progressResult.reading_ok && (
+                      <p>
+                        Membaca terdeteksi {formatClock(progressResult.reading_s)} dari
+                        minimal {formatClock(progressResult.required_reading_s)}
+                      </p>
+                    )}
+                  </div>
                 )}
                 <p className="text-xs sm:text-sm text-[#6e7881] leading-relaxed">
+                  {progressResult && !progressResult.reading_ok
+                    ? "Pastikan wajah dan bukumu terlihat di kamera. "
+                    : ""}
                   Kamu bisa melanjutkan membaca atau mengakhiri sesi tanpa
                   memperoleh XP dan streak.
                 </p>

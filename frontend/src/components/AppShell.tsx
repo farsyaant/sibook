@@ -33,6 +33,7 @@ const MOBILE_NAV_ITEMS = [
   { href: "/library", label: "Rak Buku", icon: Library },
   { href: "/target", label: "Sesi Baca", icon: Timer },
   { href: "/community", label: "Komunitas", icon: Users },
+  { href: "/notes", label: "Catatan", icon: NotebookPen },
 ];
 
 export function AppShell({
@@ -230,7 +231,7 @@ export function AppShell({
       </div>
 
       {/* Mobile Bottom Navigation */}
-      <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t-2 border-[#e2e8f0] grid grid-cols-4 py-1.5 px-2">
+      <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t-2 border-[#e2e8f0] grid grid-cols-5 py-1.5 px-2">
         {MOBILE_NAV_ITEMS.map((item) => {
           const Icon = item.icon;
 

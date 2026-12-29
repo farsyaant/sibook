@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, AtSign, Eye, EyeOff, Lock } from "lucide-react";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
@@ -222,15 +221,6 @@ export default function LoginPage() {
               : "Masuk ke Akun yang Ada"}{" "}
             <ArrowRight className="w-3.5 h-3.5" />
           </button>
-
-          <div className="pt-2">
-            <Link
-              href="/"
-              className="text-[11px] text-[#6e7881] hover:text-[#121c28] underline"
-            >
-              Lanjut Mode Preview
-            </Link>
-          </div>
         </div>
       </div>
     </div>

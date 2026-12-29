@@ -52,7 +52,7 @@ function TargetInner() {
   const [showBookPicker, setShowBookPicker] = useState(false);
   const [selectedMode, setSelectedMode] = useState("fokus");
   const [targetPages, setTargetPages] = useState(20);
-  const [cameraEnabled, setCameraEnabled] = useState(true);
+  const [cameraConsent, setCameraConsent] = useState(false);
 
   // Memuat rak buku dan sesi yang masih terbuka.
   const loadShelf = useCallback(async () => {
@@ -186,13 +186,12 @@ function TargetInner() {
 
   // Memulai sesi baru hanya jika tidak ada sesi yang masih terbuka.
   function handleStart() {
-    if (!selectedBook || remainingPages <= 0 || openSession) return;
+    if (!selectedBook || remainingPages <= 0 || openSession || !cameraConsent) return;
 
     const params = new URLSearchParams({
       bookId: selectedBook.id,
       targetMinutes: String(activeMode.minutes),
       targetPages: String(effectiveTargetPages),
-      camera: cameraEnabled ? "1" : "0",
     });
 
     router.push(`/session/cam?${params.toString()}`);
@@ -581,43 +580,43 @@ function TargetInner() {
           </p>
         </section>
 
-        {/* Fitur kamera */}
+        {/* Persetujuan kamera */}
         <section className="space-y-2">
           <h3 className="font-display text-xs sm:text-sm font-bold text-[#121c28]">
-            Fitur Pendukung AI & Kamera (Opsional)
+            Verifikasi Kamera
           </h3>
 
-          <div className="tactile-card rounded-2xl p-4 flex items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
+          <div className="tactile-card rounded-2xl p-4 space-y-3">
+            <div className="flex items-start gap-3">
               <div className="w-9 h-9 rounded-xl bg-[#ebf8ff] text-[#1cb0f6] flex items-center justify-center shrink-0">
                 <Eye className="w-4 h-4" />
               </div>
 
-              <div>
-                <p className="font-display text-xs sm:text-sm font-bold text-[#121c28]">
-                  Kamera CV Penjaga Fokus
+              <div className="text-xs text-[#3e4850] leading-relaxed space-y-1">
+                <p>
+                  Setiap sesi memakai kamera untuk memastikan kamu benar-benar
+                  membaca. Pastikan <strong>wajah dan bukumu</strong> terlihat.
                 </p>
-
-                <p className="text-[11px] text-[#6e7881]">
-                  Deteksi otomatis mata membaca dan ingatkan saat terdistraksi
-                  gadget.
+                <p>Gambar diproses saat sesi berjalan dan tidak disimpan.</p>
+                <p>
+                  Tidak ingin memakai kamera? Kamu tetap bisa{" "}
+                  <Link href="/library" className="font-bold text-[#006590] underline">
+                    memperbarui halaman di Rak Buku
+                  </Link>
+                  , tanpa XP dan streak.
                 </p>
               </div>
             </div>
 
-            <button
-              type="button"
-              role="switch"
-              aria-checked={cameraEnabled}
-              onClick={() => setCameraEnabled((value) => !value)}
-              className={`w-12 h-7 rounded-full p-1 transition-colors cursor-pointer shrink-0 ${cameraEnabled ? "bg-[#1cb0f6]" : "bg-[#cbd5e1]"
-                }`}
-            >
-              <span
-                className={`block w-5 h-5 rounded-full bg-white shadow transition-transform ${cameraEnabled ? "translate-x-5" : "translate-x-0"
-                  }`}
+            <label className="flex items-center gap-2.5 text-xs font-bold text-[#121c28] cursor-pointer">
+              <input
+                type="checkbox"
+                checked={cameraConsent}
+                onChange={(e) => setCameraConsent(e.target.checked)}
+                className="w-4 h-4 accent-[#1cb0f6] shrink-0"
               />
-            </button>
+              Saya setuju kamera menyala selama sesi membaca.
+            </label>
           </div>
         </section>
 
@@ -625,10 +624,14 @@ function TargetInner() {
         <button
           type="button"
           onClick={handleStart}
-          disabled={remainingPages <= 0 || openSession !== null}
+          disabled={remainingPages <= 0 || openSession !== null || !cameraConsent}
           className="w-full tactile-btn-primary rounded-xl py-3.5 px-4 font-display font-bold text-sm uppercase tracking-wider cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
         >
-          {openSession ? "Selesaikan Sesi Sebelumnya" : "Baca Sekarang"}
+          {openSession
+            ? "Selesaikan Sesi Sebelumnya"
+            : cameraConsent
+              ? "Baca Sekarang"
+              : "Setujui Kamera Dulu"}
         </button>
       </div>
     </AppShell>

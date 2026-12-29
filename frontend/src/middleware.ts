@@ -36,7 +36,17 @@ export async function middleware(request: NextRequest) {
     },
   });
 
-  await supabase.auth.getUser();
+  const {
+    data: { user },
+    error,
+  } = await supabase.auth.getUser();
+
+  // "code" dibawa tautan konfirmasi email dan harus sampai ke halaman untuk ditukar menjadi sesi.
+  const { pathname, searchParams } = request.nextUrl;
+  const serverDown = error?.name === "AuthRetryableFetchError";
+  if (!user && !serverDown && pathname !== "/login" && !searchParams.has("code")) {
+    return NextResponse.redirect(new URL("/login", request.url));
+  }
 
   return response;
 }

@@ -2,9 +2,11 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
 import {
   Award,
   Flame,
+  LogOut,
   Shield,
   Zap,
   UserRound,
@@ -21,6 +23,7 @@ import {
   getAvatarItems,
   equipAvatarItem,
   getCategories,
+  signOut,
   type Profile,
   type Stats,
   type Badge,
@@ -36,6 +39,7 @@ const LEAGUE_LABELS: Record<string, string> = {
 };
 
 export default function ProfilePage() {
+  const router = useRouter();
   const [profile, setProfile] = useState<Profile | null>(null);
   const [stats, setStats] = useState<Stats | null>(null);
   const [badges, setBadges] = useState<Badge[]>([]);
@@ -161,6 +165,15 @@ export default function ProfilePage() {
       );
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function handleSignOut() {
+    try {
+      await signOut();
+      router.push("/login");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Gagal keluar. Silakan coba lagi.");
     }
   }
 
@@ -569,6 +582,16 @@ export default function ProfilePage() {
           className="text-xs text-[#006590] font-semibold underline cursor-pointer"
         >
           Muat ulang data profil
+        </button>
+
+        {/* Di laptop, tombol Keluar ada di sidebar. */}
+        <button
+          type="button"
+          onClick={() => void handleSignOut()}
+          className="md:hidden w-full tactile-btn-secondary flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-sm font-display font-bold cursor-pointer"
+        >
+          <LogOut className="w-4 h-4" />
+          Keluar
         </button>
       </div>
     </AppShell>
