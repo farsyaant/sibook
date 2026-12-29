@@ -178,32 +178,44 @@ export default function HomePage() {
     <AppShell>
       <div className="space-y-5">
         {/* Hero Greeting */}
-        <section className="tactile-card rounded-2xl p-5">
-          <div className="flex items-center justify-between gap-4">
-            <div className="flex-1">
-              <h1 className="font-display text-2xl font-bold text-[#121c28] leading-snug">
-                Halo, {profile?.display_name || profile?.username || "Pembaca"}!
-                <br />
-                Waktunya Membaca Hari Ini ✨
-              </h1>
+        <section className="tactile-card rounded-3xl px-6 py-5 sm:px-8 sm:py-6">
+          <div className="flex flex-col sm:flex-row items-center gap-4 sm:gap-5">
+            {/* Mascot Avatar with Floating Badge */}
+            <div className="relative shrink-0">
+              <OwlMascot className="w-32 h-32 sm:w-36 sm:h-36" />
+
+              <span className="absolute top-1 -left-2 inline-flex items-center gap-1 px-3 py-1 rounded-full bg-white border-2 border-[#e2e8f0] shadow-[0_2px_0_0_#cbd5e1] text-[11px] font-display font-bold text-[#006590] whitespace-nowrap">
+                {ongoingBooks.length > 0
+                  ? `Hal. ${ongoingBooks[0].current_page} menunggu! 📖`
+                  : "Ayo mulai baca! 📖"}
+              </span>
             </div>
 
-            <OwlMascot className="w-24 h-24 sm:w-28 sm:h-28 shrink-0" />
+            {/* Greeting Text */}
+            <div className="flex-1 text-center sm:text-left">
+              <h1 className="font-display text-2xl sm:text-[28px] font-bold text-[#121c28] leading-[1.2]">
+                Halo, {profile?.display_name || profile?.username || "Pembaca"}!{" "}
+                Waktunya Membaca
+                <br />
+                Hari Ini ✨
+              </h1>
+              <p className="text-xs sm:text-sm text-[#3e4850] leading-relaxed mt-2.5">
+                Konsistensi {dailyTarget > 0 ? dailyTarget : 15} menit sehari
+                akan menyelesaikan{" "}
+                <span className="font-bold text-[#006590]">20+ buku</span> tahun
+                ini! Jadikan bab hari ini bagian dari petualanganmu.
+              </p>
+            </div>
           </div>
-
-          <p className="text-sm text-[#3e4850] mt-2 leading-relaxed">
-            Setiap halaman yang kamu baca hari ini menjaga nyala api kebiasaan
-            baikmu. Yuk lanjutkan petualanganmu!
-          </p>
 
           <button
             type="button"
             onClick={() => setShowBookModal(true)}
             disabled={selectableBooks.length === 0}
-            className="mt-4 w-full tactile-btn-primary rounded-xl py-3 px-4 flex items-center justify-center gap-2 font-display font-bold text-sm uppercase tracking-wider cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            className="mt-5 w-full tactile-btn-primary rounded-xl py-2.5 px-4 flex items-center justify-center gap-2 font-display font-bold text-xs sm:text-sm uppercase tracking-wider cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            Mulai Sesi Baca
-            <Play className="w-4 h-4 fill-white" />
+            Mulai Sesi Baca Sekarang
+            <Play className="w-3.5 h-3.5" />
           </button>
 
           {selectableBooks.length === 0 && (
@@ -265,6 +277,7 @@ export default function HomePage() {
                     <BookCoverThumb
                       title={item.book.title}
                       coverUrl={item.book.cover_url}
+                      size="lg"
                     />
 
                     <div className="flex-1 min-w-0">
@@ -283,7 +296,7 @@ export default function HomePage() {
                         </span>
                       </div>
 
-                      <div className="w-full h-2.5 bg-[#e2e8f0] rounded-full mt-2.5 overflow-hidden">
+                      <div className="w-full h-2.5 bg-[#e2e8f0] rounded-full mt-1.5 overflow-hidden">
                         <div
                           className="h-full bg-[#1cb0f6] rounded-full"
                           style={{ width: `${pct}%` }}
@@ -297,7 +310,7 @@ export default function HomePage() {
 
                         <Link
                           href={`/target?bookId=${item.id}`}
-                          className="tactile-btn-primary px-3.5 py-1.5 rounded-xl text-xs font-display font-bold uppercase inline-flex items-center gap-1"
+                          className="tactile-btn-primary px-3.5 py-1.5 leading-none rounded-xl text-xs font-display font-bold uppercase inline-flex items-center gap-1"
                         >
                           Baca <Play className="w-3 h-3 fill-white" />
                         </Link>
@@ -477,24 +490,28 @@ export default function HomePage() {
                 return (
                   <article
                     key={item.book_id}
-                    className="tactile-card rounded-2xl p-3 space-y-2"
+                    className="tactile-card rounded-2xl p-3 flex flex-col gap-2.5"
                   >
-                    <BookCoverThumb
-                      title={item.title}
-                      coverUrl={item.cover_url}
-                    />
+                    <div className="flex items-start gap-3">
+                      <BookCoverThumb
+                        title={item.title}
+                        coverUrl={item.cover_url}
+                      />
 
-                    <h3 className="font-display font-bold text-sm text-[#121c28] line-clamp-2">
-                      {item.title}
-                    </h3>
+                      <div className="flex-1 min-w-0 space-y-1">
+                        <h3 className="font-display font-bold text-sm text-[#121c28] leading-snug line-clamp-2">
+                          {item.title}
+                        </h3>
 
-                    <p className="text-xs text-[#6e7881]">
-                      {item.author}
-                    </p>
+                        <p className="text-xs text-[#6e7881] truncate">
+                          {item.author}
+                        </p>
 
-                    <span className="inline-block text-[10px] font-bold text-[#006590] bg-[#ebf8ff] rounded-full px-2 py-1">
-                      {item.category}
-                    </span>
+                        <span className="inline-block text-[10px] font-bold text-[#006590] bg-[#ebf8ff] rounded-full px-2 py-0.5">
+                          {item.category}
+                        </span>
+                      </div>
+                    </div>
 
                     <p className="text-xs text-[#3e4850] leading-relaxed">
                       {item.reason}
@@ -504,7 +521,7 @@ export default function HomePage() {
                       type="button"
                       disabled={alreadyAdded || addingBook === item.book_id}
                       onClick={() => handleAddRecommendation(item)}
-                      className="w-full tactile-btn-primary rounded-xl py-2 px-3 text-xs font-display font-bold flex items-center justify-center gap-1 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                      className="mt-auto w-full tactile-btn-primary rounded-xl py-2 px-3 text-xs font-display font-bold flex items-center justify-center gap-1 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       {addingBook === item.book_id ? (
                         "Menambahkan..."

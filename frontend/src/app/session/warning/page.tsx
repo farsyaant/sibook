@@ -19,7 +19,7 @@ export default function WarningPage() {
 
         <div>
           <h1 className="font-display font-bold text-lg text-[#121c28]">
-            Reading Not Detected
+            Membaca Tidak Terdeteksi
           </h1>
           <p className="text-xs sm:text-sm text-[#6e7881] mt-1.5 leading-relaxed">
             Kamera tidak mendeteksi buku atau aktivitas membacamu. Pastikan buku

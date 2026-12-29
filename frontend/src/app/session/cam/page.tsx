@@ -107,8 +107,19 @@ function CamSessionInner() {
 
   const prevPhaseRef = useRef(sesi.phase);
   const timerNotifiedSessionRef = useRef<string | null>(null);
+  const localVideoRef = useRef<HTMLVideoElement | null>(null);
+
+  const setVideoElementRef = useCallback(
+    (element: HTMLVideoElement | null) => {
+      localVideoRef.current = element;
+      sesi.videoRef(element);
+    },
+    [sesi]
+  );
 
   const [fullscreen, setFullscreen] = useState(false);
+  const [ringLight, setRingLight] = useState(false);
+  const [isLowLight, setIsLowLight] = useState(false);
 
   const selectedBook = useMemo(
     () => books.find((book) => book.id === requestedBookId) ?? null,
@@ -215,6 +226,42 @@ function CamSessionInner() {
       stopAllSounds();
     }
   }, [sesi.phase]);
+
+  // Deteksi pencahayaan redup secara lokal dari frame kamera untuk menyarankan Ring Light.
+  useEffect(() => {
+    if (!hasSession || isDisconnected || isFailed) {
+      setIsLowLight(false);
+      return;
+    }
+
+    const canvas = document.createElement("canvas");
+    canvas.width = 32;
+    canvas.height = 24;
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    if (!ctx) return;
+
+    const checkBrightness = () => {
+      const video = localVideoRef.current;
+      if (!video || !video.videoWidth || !video.videoHeight) return;
+
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      let totalLuminance = 0;
+      const pixelCount = data.length / 4;
+
+      for (let i = 0; i < data.length; i += 4) {
+        totalLuminance +=
+          0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2];
+      }
+
+      const avgLuminance = totalLuminance / pixelCount;
+      setIsLowLight(avgLuminance < 65);
+    };
+
+    checkBrightness();
+    const timer = window.setInterval(checkBrightness, 2000);
+    return () => window.clearInterval(timer);
+  }, [hasSession, isDisconnected, isFailed]);
 
   // Modal warning dan suara mengikuti status dari CV backend.
   // Suara hanya diputar satu kali ketika transisi masuk ke status warning baru.
@@ -552,7 +599,7 @@ function CamSessionInner() {
       <div className="min-h-screen bg-[#f7f9fc] pb-10">
         {/* Video harus tetap mounted selama controller aktif. */}
         <video
-          ref={sesi.videoRef}
+          ref={setVideoElementRef}
           autoPlay
           playsInline
           muted
@@ -561,8 +608,8 @@ function CamSessionInner() {
         />
 
         {/* Top Bar */}
-        <header className="sticky top-0 z-20 bg-white/95 backdrop-blur border-b-2 border-[#e2e8f0] px-4 py-3">
-          <div className="max-w-lg mx-auto flex items-center justify-between">
+        <header className="sticky top-0 z-20 bg-white/95 backdrop-blur border-b-2 border-[#e2e8f0] px-4 sm:px-6 py-3">
+          <div className="max-w-2xl mx-auto flex items-center justify-between">
             <Link
               href="/target"
               aria-label="Kembali ke target"
@@ -614,7 +661,7 @@ function CamSessionInner() {
           </div>
         </header>
 
-        <main className="max-w-lg mx-auto px-4 py-4 space-y-4">
+        <main className="max-w-2xl mx-auto px-4 sm:px-6 py-5 space-y-4">
           {/* Existing open session notice */}
           {openSession && !sesi.session && (
             <section className="tactile-card rounded-2xl p-4 space-y-3 border-2 border-[#ffc800] bg-[#fff8e1]">
@@ -809,17 +856,49 @@ function CamSessionInner() {
 
           {/* Kamera CV */}
           <section className="space-y-2">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <h3 className="font-display font-bold text-sm text-[#121c28] flex items-center gap-1.5">
                 <Video className="w-4 h-4 text-[#1cb0f6]" />
                 Kamera CV Deteksi Buku
               </h3>
-              <span className="text-[10px] font-display font-bold text-[#006590]">
-                WAJIB AKTIF
-              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setRingLight((value) => !value)}
+                  aria-pressed={ringLight}
+                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full border-2 text-[10px] font-display font-bold uppercase transition cursor-pointer ${
+                    ringLight
+                      ? "bg-[#fff8e1] border-[#ffc800] text-[#925900] shadow-[0_2px_0_0_#e6a800]"
+                      : "bg-white border-[#e2e8f0] text-[#6e7881] hover:text-[#121c28]"
+                  }`}
+                >
+                  <Sun
+                    className={`w-3 h-3 ${
+                      ringLight ? "text-[#ff9600] fill-[#ffc800]" : ""
+                    }`}
+                  />
+                  {ringLight ? "Ring Light Aktif" : "Ring Light"}
+                </button>
+                <span className="text-[10px] font-display font-bold text-[#006590]">
+                  WAJIB AKTIF
+                </span>
+              </div>
             </div>
 
-            <div className="relative rounded-2xl overflow-hidden bg-[#1e293b] border-2 border-[#cbd5e1] shadow-[0_3px_0_0_#cbd5e1] aspect-[4/3] flex items-center justify-center">
+            <div
+              className={`relative rounded-2xl overflow-hidden aspect-[4/3] flex items-center justify-center transition-all ${
+                ringLight
+                  ? "bg-[#1e293b] border-[10px] border-[#fffef7] ring-4 ring-[#fff4cc] shadow-[0_0_45px_12px_rgba(255,250,230,0.95),inset_0_0_28px_rgba(255,252,240,0.85)]"
+                  : "bg-[#1e293b] border-2 border-[#cbd5e1] shadow-[0_3px_0_0_#cbd5e1]"
+              }`}
+            >
+              {ringLight && (
+                <div
+                  className="pointer-events-none absolute inset-2 rounded-xl border-4 border-[#fffdf5]/90 shadow-[0_0_24px_rgba(255,253,240,0.9)]"
+                  aria-hidden="true"
+                />
+              )}
+
               <div className="text-center px-6 text-slate-300 space-y-2">
                 {isConnecting ? (
                   <LoaderCircle className="w-9 h-9 mx-auto animate-spin text-[#1cb0f6]" />
@@ -853,17 +932,53 @@ function CamSessionInner() {
                   {isReading ? "AI Aktif" : phaseLabel[sesi.phase]}
                 </span>
 
-                <button
-                  type="button"
-                  onClick={() => setFullscreen((value) => !value)}
-                  className="w-8 h-8 rounded-lg bg-slate-900/75 text-white flex items-center justify-center hover:bg-slate-900"
-                  aria-label="Tampilkan detail status kamera"
-                >
-                  <Camera className="w-4 h-4" />
-                </button>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setRingLight((value) => !value)}
+                    className={`w-8 h-8 rounded-lg flex items-center justify-center transition ${
+                      ringLight
+                        ? "bg-[#ffc800] text-[#121c28]"
+                        : "bg-slate-900/75 text-white hover:bg-slate-900"
+                    }`}
+                    aria-label={
+                      ringLight ? "Matikan Ring Light" : "Aktifkan Ring Light"
+                    }
+                    title={
+                      ringLight ? "Matikan Ring Light" : "Aktifkan Ring Light"
+                    }
+                  >
+                    <Sun className="w-4 h-4" />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setFullscreen((value) => !value)}
+                    className="w-8 h-8 rounded-lg bg-slate-900/75 text-white flex items-center justify-center hover:bg-slate-900"
+                    aria-label="Tampilkan detail status kamera"
+                  >
+                    <Camera className="w-4 h-4" />
+                  </button>
+                </div>
               </div>
 
-              {fullscreen && (
+              {isLowLight && !ringLight && (
+                <div className="absolute inset-x-3 bottom-3 flex items-center justify-between gap-2 rounded-xl bg-slate-900/90 border border-[#ffc800]/60 px-3 py-2 text-white text-xs">
+                  <span className="flex items-center gap-1.5 font-medium">
+                    <Sun className="w-4 h-4 text-[#ffc800] shrink-0" />
+                    Ruangan terlihat redup
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setRingLight(true)}
+                    className="shrink-0 rounded-lg bg-[#ffc800] text-[#121c28] px-2.5 py-1 text-[11px] font-display font-bold"
+                  >
+                    Nyalakan Ring Light
+                  </button>
+                </div>
+              )}
+
+              {fullscreen && !(isLowLight && !ringLight) && (
                 <div className="absolute inset-x-3 bottom-3 bg-slate-900/85 rounded-xl p-3 text-white text-xs">
                   Status deteksi: {stateLabel[sesi.state] ?? sesi.state}
                 </div>
@@ -1001,7 +1116,7 @@ function CamSessionInner() {
           {isWarning && (
             <div className="rounded-xl border-2 border-[#ffc800] bg-[#fff8e1] p-3 text-xs text-[#755b00]">
               <p className="font-display font-bold">
-                Reading Not Detected
+                Membaca Tidak Terdeteksi
               </p>
               <p className="mt-1">
                 {sesi.warningCause === "absent"
@@ -1040,7 +1155,7 @@ function CamSessionInner() {
                   Peringatan {sesi.warningCount}/{sesi.maxWarnings}
                 </span>
                 <h2 className="font-display font-bold text-lg text-[#121c28]">
-                  Reading Not Detected
+                  Membaca Tidak Terdeteksi
                 </h2>
                 <p className="text-xs sm:text-sm text-[#6e7881] leading-relaxed">
                   {sesi.warningCause === "absent"
@@ -1054,9 +1169,20 @@ function CamSessionInner() {
                   <Camera className="w-4 h-4 text-[#1cb0f6] shrink-0" />
                   <span>Arahkan kamera ke halaman buku</span>
                 </div>
-                <div className="flex items-center gap-2 font-semibold">
-                  <Sun className="w-4 h-4 text-[#ff9600] shrink-0" />
-                  <span>Aktifkan Ring Light jika ruangan redup</span>
+                <div className="flex items-center justify-between gap-2 font-semibold">
+                  <span className="flex items-center gap-2">
+                    <Sun className="w-4 h-4 text-[#ff9600] shrink-0" />
+                    <span>Aktifkan Ring Light jika ruangan redup</span>
+                  </span>
+                  {!ringLight && (
+                    <button
+                      type="button"
+                      onClick={() => setRingLight(true)}
+                      className="shrink-0 rounded-lg bg-[#ffc800] text-[#121c28] px-2.5 py-1 text-[11px] font-display font-bold cursor-pointer"
+                    >
+                      Aktifkan
+                    </button>
+                  )}
                 </div>
               </div>
 

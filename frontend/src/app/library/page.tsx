@@ -44,9 +44,9 @@ type AddModalTab = "catalog" | "manual";
 
 const FILTER_TABS: { key: ShelfFilter; label: string }[] = [
   { key: "all", label: "Semua" },
-  { key: "want_to_read", label: "Want to Read" },
-  { key: "ongoing", label: "Ongoing" },
-  { key: "completed", label: "Completed" },
+  { key: "want_to_read", label: "Ingin Dibaca" },
+  { key: "ongoing", label: "Sedang Dibaca" },
+  { key: "completed", label: "Selesai" },
 ];
 
 const STATUS_OPTIONS: { key: BookStatus; label: string }[] = [
@@ -672,9 +672,9 @@ export default function LibraryPage() {
                               {item.status !== "completed" && (
                                 <Link
                                   href={`/target?bookId=${item.id}`}
-                                  className="tactile-btn-primary px-3 py-1.5 rounded-xl text-xs font-display font-bold uppercase inline-flex items-center gap-1"
+                                  className="tactile-btn-primary px-3 py-1 leading-none rounded-lg text-[11px] font-display font-bold uppercase inline-flex items-center gap-1 shadow-[0_2px_0_0_#1899d6]"
                                 >
-                                  Baca <Play className="w-3 h-3 fill-white" />
+                                  Baca <Play className="w-2.5 h-2.5 fill-white" />
                                 </Link>
                               )}
                             </div>
