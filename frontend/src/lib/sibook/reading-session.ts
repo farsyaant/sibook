@@ -74,18 +74,12 @@ const IDLE: SessionSnapshot = {
   error: null,
 };
 
-const sum = (d: Durations) => d.readingS + d.uncertainS + d.absentS + d.gapS;
-const add = (a: Durations, b: Durations): Durations => ({
-  readingS: a.readingS + b.readingS,
-  uncertainS: a.uncertainS + b.uncertainS,
-  absentS: a.absentS + b.absentS,
-  gapS: a.gapS + b.gapS,
-});
-const fromServer = (m: ServerMessage): Durations => ({
-  readingS: m.reading_s,
-  uncertainS: m.uncertain_s,
-  absentS: m.absent_s,
-  gapS: m.gap_s,
+/** Dari pesan server kamera atau dari baris sesi di database. */
+const toDurations = (row: Pick<ReadingSession, "reading_s" | "uncertain_s" | "absent_s" | "gap_s">): Durations => ({
+  readingS: row.reading_s ?? 0,
+  uncertainS: row.uncertain_s ?? 0,
+  absentS: row.absent_s ?? 0,
+  gapS: row.gap_s ?? 0,
 });
 const text = (error: unknown) => (error instanceof Error ? error.message : "Terjadi kesalahan.");
 
@@ -100,10 +94,8 @@ export class ReadingSessionController {
   private accessToken: string | null = null;
   private stopAuth: (() => void) | null = null;
 
-  // Durasi kamera = base (sebelum server dimulai ulang) + server (koneksi sekarang).
-  private base = ZERO;
-  private server = ZERO;
-  private summary: Durations | null = null;
+  // Total dari server kamera, yang juga menyimpannya ke database. Di sini hanya untuk ditampilkan.
+  private durations = ZERO;
   private onSummary: (() => void) | null = null;
 
   private activeBefore = 0;
@@ -170,12 +162,12 @@ export class ReadingSessionController {
         return;
       }
       this.reset();
-      this.load(session.id);
-      this.set({ phase: "connecting", session, warningCount: session.warning_count, ...this.durations() });
+      this.durations = toDurations(session);
+      this.set({ phase: "connecting", session, warningCount: session.warning_count, ...this.durations });
       try {
         const [settings, progress] = await Promise.all([
           getSettings(),
-          getSessionProgress(session.id, this.durations().readingS),
+          getSessionProgress(session.id, this.durations.readingS),
         ]);
         this.activeBefore = progress.active_s;
         this.set({ maxWarnings: settings.max_warnings });
@@ -215,7 +207,7 @@ export class ReadingSessionController {
       if (!session || !["paused", "warning", "disconnected"].includes(phase)) return null;
       if (this.pendingWarning && !(await this.saveWarning())) return null;
       try {
-        return await getSessionProgress(session.id, this.durations().readingS);
+        return await getSessionProgress(session.id, this.durations.readingS);
       } catch (error) {
         this.set({ error: text(error) });
         return null;
@@ -236,7 +228,7 @@ export class ReadingSessionController {
       this.set({ phase: "finishing", error: null });
       await this.closeCamera();
       try {
-        const result = await finishSession(session.id, endPage, this.durations());
+        const result = await finishSession(session.id, endPage);
         this.end("completed", result);
         return result;
       } catch (error) {
@@ -252,7 +244,6 @@ export class ReadingSessionController {
       if (!session || ["completed", "failed"].includes(phase)) return;
       try {
         await cancelSession(session.id);
-        this.forget(session.id);
         this.reset();
       } catch (error) {
         this.set({ error: text(error) });
@@ -347,7 +338,6 @@ export class ReadingSessionController {
   }
 
   private end(phase: "completed" | "failed", session: ReadingSession) {
-    this.forget(session.id);
     this.stopAuth?.();
     this.stopAuth = null;
     this.set({ phase, session, activeS: session.active_s, warningCount: session.warning_count, error: null });
@@ -358,8 +348,7 @@ export class ReadingSessionController {
     this.stopCamera();
     this.stopAuth?.();
     this.stopAuth = null;
-    this.base = this.server = ZERO;
-    this.summary = null;
+    this.durations = ZERO;
     this.activeBefore = 0;
     this.runningSince = null;
     this.pendingWarning = false;
@@ -445,19 +434,24 @@ export class ReadingSessionController {
 
   // ---------- WebSocket ----------
 
-  private openSocket(): Promise<void> {
+  private async openSocket(): Promise<void> {
     this.closeSocket();
+    const { data } = await createClient().auth.getSession();
+    const token = data.session?.access_token;
+    if (!token) throw new Error("Login sudah berakhir. Silakan masuk lagi.");
     return new Promise((resolve, reject) => {
       const socket = new WebSocket(`${API_URL}/ws/cv/${this.snapshot.session!.id}`);
       this.socket = socket;
       let ready = false;
       const timer = setTimeout(() => socket.close(), READY_TIMEOUT_MS);
+      socket.onopen = () => socket.send(JSON.stringify({ type: "auth", token }));
       socket.onmessage = (event) => {
         const message = JSON.parse(event.data as string) as ServerMessage;
         if (message.type === "ready") {
           ready = true;
           clearTimeout(timer);
-          this.sync(message);
+          this.durations = toDurations(message);
+          this.set(this.durations);
           this.stopFrames?.();
           this.startFrames();
           this.watchToken();
@@ -497,36 +491,26 @@ export class ReadingSessionController {
       console.warn("API kamera:", message.message);
       return;
     }
-    this.server = fromServer(message);
+    this.durations = toDurations(message);
     if (message.type === "summary") {
-      this.summary = this.durations();
       this.onSummary?.();
       return;
     }
     const state = message.state ?? this.snapshot.state;
     if (message.type === "warning") {
-      this.set({ state, ...this.durations() });
+      this.set({ state, ...this.durations });
       void this.warn(message.cause ?? "not_reading");
       return;
     }
     const now = performance.now();
     if (state === this.snapshot.state && now - this.lastRender < RENDER_INTERVAL_MS) return;
     this.lastRender = now;
-    this.save();
-    this.set({ state, activeS: this.activeSeconds(), ...this.durations() });
+    this.set({ state, activeS: this.activeSeconds(), ...this.durations });
   }
 
-  /** Server melupakan durasi setelah dimulai ulang atau terputus 10 menit. Durasi lama dipindah ke base. */
-  private sync(message: ServerMessage) {
-    const fresh = fromServer(message);
-    if (sum(fresh) + 1 < sum(this.server)) this.base = add(this.base, this.server);
-    this.server = fresh;
-    this.save();
-  }
-
-  /** Meminta ringkasan akhir. Jika server tidak menjawab, durasi terakhir yang dipakai. */
+  /** Meminta ringkasan akhir. Jika server tidak menjawab, database memakai durasi terakhir yang tersimpan. */
   private async closeCamera() {
-    if (!this.summary && this.socket?.readyState === WebSocket.OPEN) {
+    if (this.socket?.readyState === WebSocket.OPEN) {
       await new Promise<void>((resolve) => {
         const timer = setTimeout(resolve, SUMMARY_TIMEOUT_MS);
         this.onSummary = () => {
@@ -539,22 +523,10 @@ export class ReadingSessionController {
     }
     this.closeSocket();
     this.stopCamera();
-    this.save();
-    this.set(this.durations());
+    this.set(this.durations);
   }
 
   // ---------- Pembantu ----------
-
-  private durations(): Durations {
-    const total = this.summary ?? add(this.base, this.server);
-    const round = (value: number) => Math.round(value * 10) / 10;
-    return {
-      readingS: round(total.readingS),
-      uncertainS: round(total.uncertainS),
-      absentS: round(total.absentS),
-      gapS: round(total.gapS),
-    };
-  }
 
   private activeSeconds() {
     return this.activeBefore + (this.runningSince === null ? 0 : (performance.now() - this.runningSince) / 1000);
@@ -571,34 +543,6 @@ export class ReadingSessionController {
     this.listeners.forEach((listener) => listener());
   }
 
-  // Durasi disimpan di browser supaya tidak hilang saat halaman dimuat ulang.
-  private save() {
-    const { session } = this.snapshot;
-    if (!session) return;
-    try {
-      localStorage.setItem(`sibook:cv:${session.id}`, JSON.stringify({ base: this.base, server: this.server }));
-    } catch {
-      // Penyimpanan browser tidak tersedia.
-    }
-  }
-
-  private load(sessionId: string) {
-    try {
-      const saved = JSON.parse(localStorage.getItem(`sibook:cv:${sessionId}`) ?? "null");
-      if (saved) ({ base: this.base, server: this.server } = saved);
-    } catch {
-      // Mulai dari nol.
-    }
-  }
-
-  private forget(sessionId: string) {
-    try {
-      localStorage.removeItem(`sibook:cv:${sessionId}`);
-    } catch {
-      // Penyimpanan browser tidak tersedia.
-    }
-  }
-
   private watchToken() {
     if (this.stopAuth) return;
     const { data } = createClient().auth.onAuthStateChange((_event, session) => {
@@ -611,7 +555,6 @@ export class ReadingSessionController {
   private pauseOnExit = () => {
     const { session } = this.snapshot;
     if (!session || session.status !== "active" || !this.accessToken) return;
-    this.save();
     void fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/rest/v1/rpc/pause_session`, {
       method: "POST",
       keepalive: true,

@@ -15,19 +15,9 @@ export const cancelSession = (id: string) => rpc<void>("cancel_session", { p_ses
 export const recordWarning = (id: string) => rpc<ReadingSession>("record_warning", { p_session_id: id });
 export const getSessionProgress = (id: string, readingS: number) =>
   rpc<SessionProgress>("get_session_progress", { p_session_id: id, p_reading_s: readingS });
-export const finishSession = (
-  id: string,
-  endPage: number,
-  camera: { readingS: number; uncertainS: number; absentS: number; gapS: number }
-) =>
-  rpc<ReadingSession>("finish_session", {
-    p_session_id: id,
-    p_end_page: endPage,
-    p_reading_s: camera.readingS,
-    p_uncertain_s: camera.uncertainS,
-    p_absent_s: camera.absentS,
-    p_gap_s: camera.gapS,
-  });
+/** Durasi membaca tidak dikirim dari sini, karena server kamera menulisnya langsung ke database. */
+export const finishSession = (id: string, endPage: number) =>
+  rpc<ReadingSession>("finish_session", { p_session_id: id, p_end_page: endPage });
 
 /** Sesi yang belum diakhiri, misalnya karena halaman tertutup. */
 export function getOpenSession(): Promise<ReadingSession | null> {

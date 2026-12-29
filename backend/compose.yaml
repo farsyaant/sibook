@@ -1,0 +1,27 @@
+# Jalankan dari folder backend:  docker compose --env-file api/.env up -d --build
+services:
+  camera:
+    build: .
+    env_file: api/.env
+    # Model tidak ikut ke dalam image. Untuk menggantinya: timpa filenya, lalu docker compose restart camera
+    volumes:
+      - ./cv_engine/models:/app/cv_engine/models:ro
+      - ./cv_engine/outputs:/app/cv_engine/outputs:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8000/health')"]
+      interval: 30s
+      timeout: 5s
+      start_period: 60s
+    restart: unless-stopped
+
+  # Mengurus HTTPS secara otomatis. Browser hanya mengizinkan kamera dan wss:// lewat HTTPS.
+  caddy:
+    image: caddy:2
+    command: caddy reverse-proxy --from ${SIBOOK_DOMAIN:?isi SIBOOK_DOMAIN di api/.env} --to camera:8000
+    ports: ["80:80", "443:443"]
+    volumes: ["caddy_data:/data"]
+    depends_on: [camera]
+    restart: unless-stopped
+
+volumes:
+  caddy_data:

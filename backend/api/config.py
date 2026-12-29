@@ -15,7 +15,7 @@ ALLOWED_ORIGINS = [
     origin.strip()
     for origin in os.getenv(
         "SIBOOK_ALLOWED_ORIGINS",
-        "http://localhost:3000,http://127.0.0.1:3000,http://localhost:8000,http://127.0.0.1:8000",
+        "http://localhost:3000,http://127.0.0.1:3000",
     ).split(",")
     if origin.strip()
 ]
@@ -28,4 +28,13 @@ NO_FRAME_S = 1.0  # tanpa gambar selama ini, pengguna dianggap ABSENT
 MIN_FRAME_INTERVAL_S = 0.06  # membuang gambar yang datang terlalu rapat
 MAX_FRAME_BYTES = 1_000_000
 MAX_SESSIONS = int(os.getenv("SIBOOK_MAX_SESSIONS", "4"))
-SESSION_TTL_S = 600  # sesi yang terputus disimpan 10 menit supaya bisa disambung lagi
+AUTH_TIMEOUT_S = 10
+SAVE_EVERY_S = 10.0  # durasi yang bisa hilang jika server mati mendadak
+
+
+def supabase_keys():
+    names = ("SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY", "SUPABASE_SECRET_KEY")
+    missing = [name for name in names if not os.getenv(name)]
+    if missing:
+        raise RuntimeError(f"{', '.join(missing)} belum diisi. Lihat api/.env.example, lalu jalankan dengan --env-file api/.env")
+    return [os.environ[name] for name in names]

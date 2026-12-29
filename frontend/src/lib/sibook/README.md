@@ -86,7 +86,7 @@ await saveReflection({ userBookId: hasil.user_book_id, sessionId: hasil.id, cont
 ## Menjalankan di laptop
 
 1. Salin `frontend/.env.example` menjadi `.env.local`, lalu isi.
-2. Jalankan API kamera dari `backend` (lihat `backend/api/README.md`).
+2. Isi `backend/api/.env`, lalu jalankan API kamera dari `backend` (lihat `backend/api/README.md`).
 3. Dari `frontend`: `npm install`, lalu `npm run dev`. Buka http://localhost:3000/tes.
 
 Buka lewat `localhost`, bukan alamat IP, karena browser hanya mengizinkan kamera di `localhost` atau HTTPS.

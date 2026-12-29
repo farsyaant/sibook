@@ -1,0 +1,7 @@
+**/.env
+**/.venv
+**/__pycache__
+cv_engine/models
+cv_engine/outputs
+cv_engine/data
+supabase

@@ -46,8 +46,9 @@ class WarningWatch:
 class CvSession:
     """Sesi dimulai dalam keadaan dijeda. Jam sesi berhenti selama jeda."""
 
-    def __init__(self, pipeline, not_reading_limit=None, absent_limit=None):
+    def __init__(self, pipeline, not_reading_limit=None, absent_limit=None, base=None):
         self.pipeline = pipeline
+        self.base = base or {}  # durasi dari koneksi sebelumnya
         self.tracker = SessionTracker()
         self.watch = WarningWatch(
             config.WARN_NOT_READING_S if not_reading_limit is None else not_reading_limit,
@@ -106,7 +107,8 @@ class CvSession:
         return True, self.watch.update(t, "ABSENT", since)
 
     def durations(self):
-        return {f"{key}_s": round(self.tracker.totals[key], 1) for key in ("reading", "uncertain", "absent", "gap")}
+        return {f"{key}_s": round(self.base.get(f"{key}_s", 0) + self.tracker.totals[key], 1)
+                for key in ("reading", "uncertain", "absent", "gap")}
 
     def status(self, now):
         t = 0.0 if self.origin is None else self._clock(self.paused_at if self.paused and self.paused_at is not None else now)
