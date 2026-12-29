@@ -6,14 +6,14 @@
 
 *We make reading a habit you can commit to, prove, and enjoy.*
 
-![Status](https://img.shields.io/badge/Status-In%20Development-E6B566?style=for-the-badge)
+🔗 **[sibook-seven.vercel.app](https://sibook-seven.vercel.app)**
 
 <p align="center">
   <a href="#gambaran-umum">Gambaran Umum</a> •
   <a href="#fitur-utama">Fitur Utama</a> •
   <a href="#arsitektur-sistem">Arsitektur</a> •
   <a href="#teknologi">Teknologi</a> •
-  <a href="#api-endpoints">API Endpoints</a> •
+  <a href="#api-endpoints">API</a> •
   <a href="#cara-menjalankan">Instalasi</a> •
   <a href="#struktur-direktori">Struktur Folder</a> •
   <a href="#tampilan-aplikasi">Galeri</a>
@@ -28,8 +28,6 @@
 **Proyek Capstone (FZH) 2026 - Kelompok 1**  
 Universitas Gadjah Mada
 
-### 👥 Kelompok 1
-
 | Nama Anggota | NIM |
 | :--- | :--- |
 | Farsya Nabila Tori | 24/543855/PA/23113 |
@@ -40,9 +38,9 @@ Universitas Gadjah Mada
 
 ## <a id="gambaran-umum"></a>📋 Gambaran Umum
 
-**SIBOOK** adalah aplikasi pendamping membaca yang membantu pengguna membangun kebiasaan membaca yang konsisten dan bermakna melalui target personal, sesi membaca, refleksi, pengelolaan buku, gamifikasi, dan dukungan komunitas.
+**SIBOOK** adalah aplikasi web pendamping membaca yang membantu pengguna membangun kebiasaan membaca yang konsisten dan bermakna. Pengguna menetapkan target, membaca dalam sesi yang dipantau kamera, menulis refleksi, lalu melihat progresnya bersama teman.
 
-### Masalah Utama — Reading More Is Easy to Intend, Hard to Sustain
+### Masalah Utama: Reading More Is Easy to Intend, Hard to Sustain
 
 | Tantangan | Permasalahan |
 | :--- | :--- |
@@ -53,27 +51,15 @@ Universitas Gadjah Mada
 
 > How might we help users build and maintain a flexible reading habit that fits their changing circumstances while enabling them to gain meaningful understanding and value from their reading?
 
-### Solusi yang Ditawarkan
-
-Lebih dari sekadar *reading tracker*, SIBOOK membantu pengguna menetapkan target yang fleksibel, menjalankan sesi membaca, merefleksikan bacaan, dan menjaga motivasi melalui progres, penghargaan, serta dukungan teman.
-
 ### Core Loop
 
 | Tahap | Aktivitas |
 | :--- | :--- |
-| **Commit** | Memilih buku dan menetapkan target durasi membaca. |
-| **Read** | Menjalankan sesi membaca dan mencatat aktivitasnya. |
-| **Reflect** | Menuliskan refleksi singkat mengenai bacaan. |
-| **Reward** | Memperoleh progres streak, XP, badge, atau item avatar sesuai mekanisme yang dirancang. |
-| **Repeat** | Kembali membaca secara konsisten sesuai ritme pengguna. |
-
-### Value Proposition
-
-- **Consistency:** membantu membangun rutinitas membaca yang berkelanjutan.
-- **Accountability:** mendukung komitmen terhadap target membaca.
-- **Awareness:** membantu memahami pola dan progres membaca personal.
-- **Motivation:** menjadikan perkembangan kebiasaan membaca lebih terlihat.
-- **Community:** mendukung motivasi melalui teman dan tantangan bersama.
+| **Commit** | Memilih buku dan target durasi: 15, 25, atau 45 menit. |
+| **Read** | Membaca di depan kamera sampai target tercapai. |
+| **Reflect** | Menulis refleksi singkat tentang bacaan. |
+| **Reward** | Memperoleh XP, streak, badge, dan item avatar. |
+| **Repeat** | Kembali membaca sesuai ritme pribadi. |
 
 ---
 
@@ -81,55 +67,60 @@ Lebih dari sekadar *reading tracker*, SIBOOK membantu pengguna menetapkan target
 
 | Fitur | Deskripsi |
 | :--- | :--- |
-| **Verified Reading Session** 📖 | Sesi membaca dengan bantuan estimasi aktivitas berbasis kamera lokal, timer, dan pencatatan durasi. |
-| **Reading Reflection** ✍️ | Refleksi setelah sesi untuk membantu pengguna mengingat dan menghubungkan insight dari bacaan. |
-| **Personal Library** 📚 | Pengelolaan koleksi buku berdasarkan status *Want to Read*, *Ongoing*, dan *Completed*, disertai pencatatan progres. |
-| **Habit Gamification** 🏆 | Streak, XP, badges, avatar, dan leagues sebagai pendukung motivasi membaca. |
-| **Social Accountability** 🤝 | Interaksi dengan teman melalui shared streak, leaderboard, dan reading challenges. |
-| **Smart Reading Insights** 💡 | Estimasi waktu penyelesaian buku berdasarkan reading pace serta rekomendasi berdasarkan riwayat bacaan dan preferensi pengguna. |
+| **Verified Reading Session** 📖 | Timer sesi dengan estimasi aktivitas membaca dari kamera, jeda/lanjut, dan peringatan otomatis. |
+| **Reading Reflection** ✍️ | Refleksi setelah sesi, tersimpan sebagai catatan bacaan. |
+| **Personal Library** 📚 | Rak buku berstatus *Want to Read*, *Ongoing*, dan *Completed*, dengan katalog bersama berisi 61 buku kurasi dalam 12 kategori. |
+| **Habit Gamification** 🏆 | XP, streak, 6 badge, item avatar, dan liga mingguan Bronze sampai Diamond. |
+| **Social Accountability** 🤝 | Pertemanan, peringkat teman, aktivitas teman, dan kirim semangat. |
+| **Smart Reading Insights** 💡 | Prediksi waktu selesai dari kecepatan membaca dan rekomendasi buku (TF-IDF + cosine similarity). |
 
-Daftar tersebut merupakan ruang lingkup produk yang dirancang dalam proyek capstone. Implementasi dan integrasi setiap fitur masih dikembangkan secara bertahap.
+### Aturan Sesi
+
+| Aturan | Ketentuan |
+| :--- | :--- |
+| **Lulus** | Waktu aktif mencapai target dan status `READING` minimal 60% dari target. |
+| **Peringatan** | Muncul setelah 60 detik tidak membaca atau 30 detik tidak terlihat. Peringatan ke-4 membuat sesi gagal, dan sesi bisa diulang di hari yang sama. |
+| **XP** | 15, 30, atau 60 XP untuk target 15, 25, atau 45 menit. |
+| **Streak** | Sesi lulus ditambah refleksi minimal 10 kata dalam 24 jam. |
+| **Liga** | Grup berisi maksimal 10 orang, dihitung ulang setiap Senin. |
 
 ---
 
 ## <a id="arsitektur-sistem"></a>🧩 Arsitektur Sistem
 
-SIBOOK dirancang sebagai aplikasi modular agar pengembangan antarmuka, layanan aplikasi, basis data, dan komponen AI/ML dapat berjalan paralel.
-
 ```mermaid
-flowchart TD
-    U[Pengguna] --> F[Frontend - Next.js / React]
-    F --> L[Personal Library & Reading Goals]
-    F --> R[Reading Session & Reflection]
-    F --> G[Gamification & Social]
-    F --> I[Reading Insights]
-    L --> B[Application Services - Supabase]
-    R --> B
-    G --> B
-    I --> B
-    B --> DB[(PostgreSQL)]
-    R -. Integrasi direncanakan .-> API[Python / FastAPI]
-    I -. Integrasi direncanakan .-> API
-    API --> CV[Reading Activity Estimation]
-    API --> ML[Reading Insights / Recommendation]
-    C[Local Camera] --> CV
-    CV --> S[Session Summary]
-    S -. Integrasi direncanakan .-> R
+flowchart LR
+    U[Pengguna] --> F
+
+    subgraph Vercel
+        F[Next.js / React]
+    end
+
+    subgraph Supabase
+        A[Auth]
+        DB[(PostgreSQL + RLS)]
+    end
+
+    subgraph Azure["Azure VM (Docker)"]
+        C[Caddy HTTPS] --> API[FastAPI WebSocket]
+        API --> CV[CV Engine]
+    end
+
+    F -->|login| A
+    F <-->|data dan hasil| DB
+    F <-->|gambar kamera dan status| C
+    API -->|durasi hasil kamera| DB
 ```
 
-Diagram menggambarkan rancangan arsitektur target, bukan seluruh koneksi yang telah berjalan. Aliran kamera dan lokasi eksekusi akhir modul CV akan ditetapkan pada tahap integrasi dengan mempertimbangkan privasi pengguna.
+- **Aturan berjalan di database.** Kelulusan, XP, streak, badge, dan liga dihitung oleh fungsi PostgreSQL, bukan oleh browser.
+- **Durasi ditulis oleh server kamera.** Server memeriksa pemilik sesi, lalu menyimpan durasi setiap 10 detik. Browser tidak dapat mengubahnya.
+- **Akses data dibatasi per pengguna** dengan Row Level Security.
 
-### Modul AI & Reading Activity Estimation
+### Modul Reading Activity Estimation
 
-Salah satu komponen pendukung SIBOOK adalah prototype estimasi aktivitas membaca berbasis computer vision dan machine learning. Modul ini menggabungkan landmark wajah, orientasi kepala, fitur mata, deteksi objek, serta pola gerakan menjadi 69 kandidat fitur. Random Forest dan temporal smoothing (EMA + hysteresis) digunakan untuk menghasilkan tiga state: `READING`, `UNCERTAIN`, dan `ABSENT`.
+Setiap gambar diolah menjadi 69 kandidat fitur dari landmark wajah, orientasi kepala, mata, objek, dan gerakan. Random Forest dan temporal smoothing (hysteresis) kemudian menghasilkan status `READING`, `UNCERTAIN`, atau `ABSENT`.
 
-Session controller mencatat estimasi durasi membaca berdasarkan timestamp, mendukung pause/resume, serta menghasilkan ringkasan sesi dalam JSON dan CSV. Modul telah berjalan secara lokal melalui webcam hingga Stage 12; evaluasi lanjutan dan integrasi API belum selesai.
-
-Estimasi visual bukan bukti aktivitas membaca, perhatian, atau pemahaman. Refleksi tetap merupakan aktivitas pengguna tersendiri. Model pilot masih dapat salah mengklasifikasikan aktivitas lain sebagai membaca.
-
-### Smart Reading Insights
-
-Modul ini dirancang untuk memanfaatkan riwayat bacaan, progres buku, reading pace, dan preferensi pengguna untuk memberikan estimasi waktu penyelesaian serta rekomendasi bacaan yang lebih relevan. Implementasi dan validasi modul ini masih menjadi bagian pengembangan selanjutnya.
+> **Batasan:** model saat ini adalah model pilot yang dilatih dari satu peserta, sehingga masih dapat salah mengenali aktivitas lain sebagai membaca. Status kamera adalah estimasi visual, bukan bukti pemahaman. Evaluasi dengan peserta tambahan sedang berjalan.
 
 ---
 
@@ -138,171 +129,168 @@ Modul ini dirancang untuk memanfaatkan riwayat bacaan, progres buku, reading pac
 | Komponen | Teknologi |
 | :--- | :--- |
 | UI/UX Design | Figma |
-| Frontend | Next.js, React |
-| Application Backend | Supabase |
+| Frontend | Next.js 15, React 19, TypeScript, Tailwind CSS 4 |
+| Backend & Auth | Supabase (Auth, Row Level Security, pg_cron) |
 | Database | PostgreSQL |
-| AI/ML Service | Python, FastAPI (integrasi direncanakan) |
-| Computer Vision | OpenCV, MediaPipe, YOLO11n |
-| Machine Learning | Scikit-learn (Random Forest, SVM, Logistic Regression), XGBoost |
-| Temporal Processing | EMA, Hysteresis, Lucas-Kanade Optical Flow |
+| Camera API | Python 3.9, FastAPI, WebSocket |
+| Computer Vision | OpenCV, MediaPipe, YOLO11n, Lucas-Kanade Optical Flow |
+| Machine Learning | Scikit-learn (Random Forest) |
+| Deployment | Vercel, Azure VM, Docker Compose, Caddy |
 | Version Control | Git, GitHub |
 
 ---
 
 ## <a id="api-endpoints"></a>🔌 API Endpoints
 
-Berikut usulan kontrak API untuk integrasi frontend dengan layanan sesi membaca. Endpoint belum tersedia pada prototype lokal saat ini dan dapat disesuaikan bersama tim.
+### Camera API (FastAPI)
 
-| Method | Endpoint | Deskripsi |
+| Protokol | Endpoint | Deskripsi |
 | :--- | :--- | :--- |
-| `POST` | `/sessions/start` | Memulai sesi membaca. |
-| `GET` | `/sessions/{session_id}/status` | Mengambil status dan progres sesi. |
-| `POST` | `/sessions/{session_id}/pause` | Menjeda sesi. |
-| `POST` | `/sessions/{session_id}/resume` | Melanjutkan sesi. |
-| `POST` | `/sessions/{session_id}/end` | Mengakhiri sesi. |
-| `GET` | `/sessions/{session_id}/summary` | Mengambil ringkasan sesi. |
-
-Kontrak data untuk personal library, refleksi, gamifikasi, sosial, dan reading insights akan ditetapkan bersama desain basis data dan kebutuhan frontend. Contoh struktur ringkasan sesi dari prototype lokal:
+| `GET` | `/health` | Memeriksa apakah server menyala. |
+| `WS` | `/ws/cv/{session_id}` | Menerima gambar, lalu mengirim status, peringatan, dan ringkasan. |
 
 <details>
-<summary><b>Contoh Session Summary (JSON)</b></summary>
+<summary><b>Pesan WebSocket</b></summary>
+
+| Arah | Pesan | Fungsi |
+| :--- | :--- | :--- |
+| Browser → server | `auth` | Pesan pertama, berisi access token pengguna. |
+| Browser → server | `start`, `pause`, `resume`, `finish` | Mengatur sesi. |
+| Browser → server | JPEG biner | Gambar kamera. |
+| Server → browser | `ready` | Model siap. |
+| Server → browser | `status` | Status dan durasi terbaru. |
+| Server → browser | `warning` | Penyebab peringatan: `not_reading` atau `absent`. |
+| Server → browser | `summary` | Durasi akhir sesi. |
+| Server → browser | `error` | Pesan kesalahan. |
+
+Contoh ringkasan akhir dengan nilai ilustrasi:
 
 ```json
 {
-  "status": "ENDED",
-  "elapsed_s": 120.0,
-  "active_s": 110.0,
-  "durations_s": {
-    "reading": 75.0,
-    "uncertain": 30.0,
-    "absent": 3.0,
-    "paused": 10.0,
-    "gap": 2.0
-  },
-  "model": "random_forest",
-  "disclaimer": "Provisional visual estimate; not proof of reading or comprehension."
+  "type": "summary",
+  "reading_s": 720.0,
+  "uncertain_s": 170.0,
+  "absent_s": 8.0,
+  "gap_s": 2.0
 }
 ```
 
-Contoh nilai sintetis, bukan respons API yang telah tersedia.
-
 </details>
+
+### Fungsi Database (Supabase RPC)
+
+| Kelompok | Fungsi |
+| :--- | :--- |
+| Sesi | `start_session`, `pause_session`, `resume_session`, `record_warning`, `get_session_progress`, `finish_session`, `cancel_session` |
+| Progres | `get_my_stats`, `get_league_leaderboard`, `equip_avatar_item` |
+| Insight | `get_reading_predictions`, `get_book_recommendations` |
+| Sosial | `send_friend_request`, `respond_friend_request`, `get_friendships`, `get_friend_leaderboard`, `get_friend_feed`, `toggle_cheer` |
+| Tantangan | `create_challenge`, `join_challenge`, `get_challenges` |
+
+Kontrak lengkap: [Camera API](backend/api/README.md) dan [penghubung frontend](frontend/src/lib/sibook/README.md).
 
 ---
 
 ## <a id="cara-menjalankan"></a>⚙️ Cara Menjalankan
 
-Repository ini dirancang untuk menampung frontend dan modul backend dalam satu tempat. Pada milestone awal, prototype AI/CV berjalan mandiri; layanan FastAPI dan integrasi antarmodul belum tersedia.
+Cara tercepat adalah membuka **[sibook-seven.vercel.app](https://sibook-seven.vercel.app)**. Sesi membaca membutuhkan server kamera yang menyala.
 
-### 🎨 Frontend (Next.js)
+Untuk menjalankan secara lokal, siapkan Node.js, Python 3.9, dan satu proyek Supabase.
 
-Setelah source frontend dimasukkan ke `frontend/`, jalankan dari root repository:
+### 1. 🗄️ Database (Supabase)
+
+Jalankan di SQL Editor, berurutan:
+
+1. semua file di `backend/supabase/migrations/`, sesuai urutan nama
+2. `backend/supabase/seed.sql`
+3. `backend/supabase/league_cron.sql`
+
+### 2. 📷 Camera API (Python)
+
+Simpan tiga file model berikut di `backend/cv_engine/`. File ini tidak disertakan di Git.
+
+| Model | Lokasi |
+| :--- | :--- |
+| MediaPipe Face Landmarker | `models/pretrained/face_landmarker.task` |
+| YOLO11n | `models/pretrained/yolo11n.pt` |
+| Random Forest | `outputs/stage10_pilot_v1/selected_model.joblib` |
+
+```bash
+cd backend
+python3.9 -m venv cv_engine/.venv
+source cv_engine/.venv/bin/activate
+python -m pip install --no-compile -r cv_engine/requirements.txt
+python -m pip install -r api/requirements.txt
+cp api/.env.example api/.env        # lalu isi
+python -m uvicorn api.main:app --env-file api/.env
+```
+
+### 3. 🎨 Frontend (Next.js)
 
 ```bash
 cd frontend
 npm install
+cp .env.example .env.local          # lalu isi
 npm run dev
 ```
 
-Buka `http://localhost:3000`. Sesuaikan environment variable dengan konfigurasi aktual frontend dan Supabase. Contoh nama variabel yang diusulkan:
+Buka `http://localhost:3000`.
 
-```dotenv
-NEXT_PUBLIC_SUPABASE_URL=
-NEXT_PUBLIC_SUPABASE_ANON_KEY=
-NEXT_PUBLIC_API_URL=http://localhost:8000
-```
+### 🔑 Environment Variable
 
-Jangan menyimpan kredensial asli di Git. Server-side service-role key tidak boleh ditempatkan pada variabel `NEXT_PUBLIC_*`.
-
-### ⚙️ AI/CV Prototype (Python)
-
-Dari root repository:
-
-```bash
-cd backend/cv_engine
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install -r requirements.txt
-```
-
-Prototype membutuhkan tiga artefak model yang disediakan secara terpisah:
-
-| Artefak | Lokasi relatif terhadap `backend/cv_engine/` |
+| File | Variabel |
 | :--- | :--- |
-| MediaPipe Face Landmarker | `models/pretrained/face_landmarker.task` |
-| YOLO11n | `models/pretrained/yolo11n.pt` |
-| Random Forest model bundle | `outputs/stage10_pilot_v1/selected_model.joblib` |
+| `frontend/.env.local` | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_CV_API_URL` (opsional di lokal) |
+| `backend/api/.env` | `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY` |
+| `backend/api/.env` di server | Ditambah `SIBOOK_ALLOWED_ORIGINS` dan `SIBOOK_DOMAIN` |
 
-Gunakan artefak model dari sumber resmi atau dari tim yang dipercaya. Dataset pribadi dan model hasil training tidak disertakan dalam Git. Setelah artefak tersedia, jalankan:
+`SUPABASE_SECRET_KEY` hanya boleh ada di server kamera. Jangan menaruhnya di frontend, Vercel, atau Git.
 
-```bash
-python main_stage12_live.py \
-    --source 0 \
-    --fps 10 \
-    --object-fps 2 \
-    --imgsz 640 \
-    --object-conf 0.25 \
-    --low-ear 0.18 \
-    --mode original \
-    --bundle outputs/stage10_pilot_v1/selected_model.joblib \
-    --method hysteresis \
-    --threshold 0.60
-```
-
-| Tombol | Fungsi |
-| :--- | :--- |
-| `P` | Pause/resume timer; kamera tetap aktif. |
-| `Q` / `ESC` | Mengakhiri sesi dan menutup kamera. |
-| `D` | Toggle technical debug. |
-| `O` | Toggle detection overlays. |
-| `L` | Toggle landmarks. |
-| `C` / `X` | Kalibrasi / reset kalibrasi head pose. |
-
-Jalankan unit test dari folder yang sama:
+### 🧪 Pengujian
 
 ```bash
-python -m unittest discover -s tests -v
+cd backend
+python -m unittest discover -s api/tests -t .                 # 26 tes
+cd cv_engine && python -m unittest discover -s tests          # 79 tes
 ```
 
-Konfigurasi telah diuji pada macOS dengan Python 3.9.6. Dependency lintas platform perlu diperiksa kembali. Setup FastAPI, konfigurasi Supabase, dan deployment akan didokumentasikan setelah tersedia.
+---
+
+## 🚀 Deployment
+
+| Komponen | Platform | Cara memperbarui |
+| :--- | :--- | :--- |
+| Frontend | Vercel | Otomatis setiap push ke `main`. |
+| Camera API | Azure VM | `git pull`, lalu `sudo docker compose --env-file api/.env up -d --build` dari folder `backend`. |
+| Database | Supabase | Jalankan file migration baru di SQL Editor. |
+
+Langkah pemasangan server ada di [panduan Camera API](backend/api/README.md).
 
 ---
 
 ## <a id="struktur-direktori"></a>📂 Struktur Direktori
 
-Struktur monorepo berikut merupakan usulan organisasi repository pertama tim. Folder frontend, docs, dan API ditambahkan atau disesuaikan mengikuti source aktual masing-masing anggota.
-
 ```text
 sibook/
-├── frontend/                     # Next.js / React 
+├── frontend/
+│   └── src/
+│       ├── app/                  # Halaman aplikasi
+│       ├── components/           # Komponen bersama
+│       └── lib/sibook/           # Penghubung ke Supabase dan Camera API
 ├── backend/
-│   ├── cv_engine/                # Prototype AI/CV hingga Stage 12
-│   │   ├── src/
-│   │   │   ├── acquisition/
-│   │   │   ├── preprocessing/
-│   │   │   ├── detection/
-│   │   │   └── features/
-│   │   ├── config/
-│   │   ├── tests/
-│   │   ├── main_stage12_live.py
-│   │   └── requirements.txt
-│   └── api/                     # Rencana layanan FastAPI
-├── docs/                        # Dokumentasi desain dan kontrak API
-├── .gitignore
+│   ├── api/                      # Camera API (FastAPI) dan tes
+│   ├── cv_engine/                # Deteksi, ekstraksi fitur, dan model
+│   ├── supabase/
+│   │   ├── migrations/           # Tabel, aturan, dan keamanan database
+│   │   ├── seed.sql
+│   │   └── league_cron.sql       # Penutupan liga mingguan
+│   ├── Dockerfile
+│   └── compose.yaml
+├── docs/
+│   ├── cv/                       # Dokumentasi tahap pengembangan CV
+│   └── screenshots/              # Gambar untuk README
 └── README.md
 ```
-
-Database menggunakan PostgreSQL terkelola melalui Supabase. Folder `supabase/migrations/` dapat ditambahkan ketika pengembangan skema database dimulai.
-
-Folder `data/raw/`, `data/features/`, `data/processed/`, `outputs/`, dan `models/` pada CV engine merupakan artefak lokal yang tidak dimasukkan ke version control.
-
----
-
-## <a id="tampilan-aplikasi"></a>📸 Tampilan Aplikasi
-
-Rancangan antarmuka SIBOOK berfokus pada pengalaman membaca yang sederhana, mulai dari menentukan target, mengelola koleksi bacaan, menjalankan sesi, hingga melihat progres dan refleksi.
-
-<!-- Tambahkan screenshot frontend aktual setelah tersedia, misalnya halaman utama, personal library, reading session, reflection, dan gamification. Gunakan gambar demo tanpa informasi pribadi; jangan mengunggah screenshot webcam tanpa persetujuan. -->
 
 ---
 
@@ -313,31 +301,40 @@ Rancangan antarmuka SIBOOK berfokus pada pengalaman membaca yang sederhana, mula
 | User Research & Product Requirements | ✅ |
 | UI/UX Design | ✅ |
 | Frontend Development | ✅ |
-| Reading Activity Estimation | ✅ |
-| Reading Reflection & Personal Library | In Progress |
-| Gamification & Social Accountability | In Progress |
-| Smart Reading Insights | In Progress |
-| Evaluation & Ablation Study | In Progress |
-| Backend & Frontend Integration | In Progress |
-| Deployment | In Progress |
+| Reading Session & Camera API | ✅ |
+| Reading Reflection & Personal Library | ✅ |
+| Gamification, League & Friends | ✅ |
+| Smart Reading Insights | ✅ |
+| Backend & Frontend Integration | ✅ |
+| Deployment | ✅ |
 
-Tanda centang menunjukkan milestone awal telah tercapai, bukan bahwa seluruh fitur sudah terintegrasi. Prototype reading activity telah berjalan secara lokal; evaluasi lanjutan dan integrasi masih tertunda. Status *In Progress* mencakup komponen yang sedang dikembangkan maupun yang menunggu tahap berikutnya.
+Tanda centang berarti fitur sudah tersedia di aplikasi online. Pengujian dan penyempurnaan masih berjalan.
 
 ## 🔒 Privasi & Penggunaan Data
 
-Kamera digunakan secara sukarela dengan persetujuan pengguna dan hanya selama sesi yang dipilih. Prototype memproses video secara lokal tanpa perlu menyimpan rekaman wajah untuk ringkasan sesi. Dataset penelitian, model, dan kredensial disimpan secara privat. Estimasi aktivitas bukan bukti membaca atau pemahaman dan tidak digunakan untuk menghukum pengguna.
+- Kamera hanya menyala selama sesi membaca dan setelah pengguna memberi persetujuan. Kamera wajib untuk menjalankan sesi.
+- Gambar dikirim ke server kamera melalui koneksi terenkripsi, diproses di memori, dan **tidak disimpan**. Hasil kamera yang disimpan hanya durasi tiap status dan jumlah peringatan.
+- Rekaman penelitian, model, dan kredensial disimpan secara privat di luar repository.
 
 ## 📖 Pelajari Lebih Lanjut
 
-- [Next.js Documentation](https://nextjs.org/docs)
-- [Supabase Documentation](https://supabase.com/docs)
-- [FastAPI Documentation](https://fastapi.tiangolo.com)
-- [MediaPipe Documentation](https://ai.google.dev/edge/mediapipe/solutions/guide)
-- [Scikit-learn Documentation](https://scikit-learn.org/stable/)
+[Next.js](https://nextjs.org/docs) • [Supabase](https://supabase.com/docs) • [FastAPI](https://fastapi.tiangolo.com) • [MediaPipe](https://ai.google.dev/edge/mediapipe/solutions/guide) • [Scikit-learn](https://scikit-learn.org/stable/)
 
-## 🚀 Deploy
+---
 
-Deployment frontend, backend, dan database akan ditentukan setelah integrasi serta pengujian sistem selesai. Link live site akan ditambahkan setelah tersedia.
+## <a id="tampilan-aplikasi"></a>📸 Tampilan Aplikasi
+
+Berikut adalah cuplikan antarmuka SIBOOK:
+
+| Beranda | Rak Buku |
+| :---: | :---: |
+| ![Beranda](docs/screenshots/beranda.png) | ![Rak Buku](docs/screenshots/rak-buku.png) |
+| *Progres dan Rekomendasi* | *Koleksi dan Katalog* |
+
+| Sesi Baca | Komunitas |
+| :---: | :---: |
+| ![Sesi Baca](docs/screenshots/sesi-baca.png) | ![Komunitas](docs/screenshots/komunitas.png) |
+| *Timer dan Status Kamera* | *Teman dan Peringkat* |
 
 ---
 
