@@ -93,3 +93,49 @@ h4,
 .animate-check-pulse {
   animation: checkPulseGlow 1.6s ease-in-out infinite;
 }
+
+@keyframes warningWiggle {
+  0%,
+  100% {
+    transform: rotate(0deg) scale(1);
+  }
+  15% {
+    transform: rotate(-10deg) scale(1.06);
+  }
+  30% {
+    transform: rotate(10deg) scale(1.06);
+  }
+  45% {
+    transform: rotate(-6deg) scale(1.03);
+  }
+  60% {
+    transform: rotate(6deg) scale(1.03);
+  }
+  75% {
+    transform: rotate(0deg) scale(1);
+  }
+}
+
+.animate-warning-wiggle {
+  animation: warningWiggle 1.6s ease-in-out infinite;
+}
+
+@keyframes confettiFall {
+  0% {
+    transform: translateY(-12vh) rotate(0deg);
+    opacity: 1;
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(105vh) rotate(720deg);
+    opacity: 0;
+  }
+}
+
+.animate-confetti-fall {
+  animation-name: confettiFall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}

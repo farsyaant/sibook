@@ -1,7 +1,14 @@
 
 "use client";
 
-import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import {
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
@@ -22,10 +29,13 @@ import {
   RefreshCw,
   BookOpen,
   ShieldAlert,
+  Volume2,
+  VolumeX,
 } from "lucide-react";
 
 import { AppShell } from "@/components/AppShell";
 import { BookCoverThumb } from "@/components/MascotAndBook";
+import { ConfettiRain, WarningBadge } from "@/components/SessionEffects";
 import {
   getShelf,
   getOpenSession,
@@ -35,6 +45,12 @@ import {
   type ReadingSession,
   type SessionProgress,
 } from "@/lib/sibook";
+import {
+  playTimerCompleteSound,
+  playWarningSound,
+  stopAllSounds,
+  unlockAudio,
+} from "@/lib/sound";
 
 function formatClock(totalSeconds: number): string {
   const safeSeconds = Math.max(0, Math.floor(totalSeconds));
@@ -81,7 +97,16 @@ function CamSessionInner() {
 
   const [showFinishModal, setShowFinishModal] = useState(false);
   const [showWarningModal, setShowWarningModal] = useState(false);
+  const [showTimerDoneModal, setShowTimerDoneModal] = useState(false);
+  const [showPageConfirmModal, setShowPageConfirmModal] = useState(false);
   const [showCancelModal, setShowCancelModal] = useState(false);
+
+  const [pageInput, setPageInput] = useState("");
+  const [pageInputError, setPageInputError] = useState<string | null>(null);
+  const [soundEnabled, setSoundEnabled] = useState(true);
+
+  const prevPhaseRef = useRef(sesi.phase);
+  const timerNotifiedSessionRef = useRef<string | null>(null);
 
   const [fullscreen, setFullscreen] = useState(false);
 
@@ -177,15 +202,54 @@ function CamSessionInner() {
     }
   }, [selectedBook, sesi.session, sesi.phase]);
 
-  // Modal warning mengikuti status dari CV backend.
+  // Bersihkan seluruh audio ketika halaman ditutup.
   useEffect(() => {
-    setShowWarningModal(sesi.phase === "warning");
+    return () => {
+      stopAllSounds();
+    };
+  }, []);
+
+  // Hentikan audio yang tersisa jika sesi selesai atau gagal.
+  useEffect(() => {
+    if (sesi.phase === "completed" || sesi.phase === "failed") {
+      stopAllSounds();
+    }
   }, [sesi.phase]);
+
+  // Modal warning dan suara mengikuti status dari CV backend.
+  // Suara hanya diputar satu kali ketika transisi masuk ke status warning baru.
+  useEffect(() => {
+    const enteredWarning =
+      prevPhaseRef.current !== "warning" && sesi.phase === "warning";
+    prevPhaseRef.current = sesi.phase;
+
+    setShowWarningModal(sesi.phase === "warning");
+
+    if (enteredWarning && soundEnabled) {
+      playWarningSound();
+    }
+  }, [sesi.phase, soundEnabled]);
+
+  // Pop-up dan suara satu kali saat timer mencapai target (tanpa menghentikan pemantauan).
+  useEffect(() => {
+    const sessionId = sesi.session?.id ?? null;
+    if (!sessionId || !isReading || targetSeconds <= 0) return;
+    if (elapsedS < targetSeconds) return;
+    if (timerNotifiedSessionRef.current === sessionId) return;
+
+    timerNotifiedSessionRef.current = sessionId;
+    setShowTimerDoneModal(true);
+
+    if (soundEnabled) {
+      playTimerCompleteSound();
+    }
+  }, [elapsedS, isReading, sesi.session?.id, soundEnabled, targetSeconds]);
 
   // Mulai sesi baru melalui controller.
   async function handleStart() {
     if (!selectedBook || !canStart) return;
 
+    unlockAudio();
     setActionError(null);
 
     await sesi.start(
@@ -203,6 +267,7 @@ function CamSessionInner() {
   async function handleReopen() {
     if (!openSession || sesi.phase !== "idle") return;
 
+    unlockAudio();
     setActionError(null);
 
     await sesi.reopen(openSession);
@@ -220,8 +285,11 @@ function CamSessionInner() {
   }
 
   async function handleResume() {
+    unlockAudio();
     setActionError(null);
     setShowWarningModal(false);
+    setShowTimerDoneModal(false);
+    setShowPageConfirmModal(false);
     setShowFinishModal(false);
     setProgressResult(null);
 
@@ -230,7 +298,84 @@ function CamSessionInner() {
     if (sesi.error) setActionError(sesi.error);
   }
 
-  // Memeriksa kelayakan sesi sebelum menyelesaikannya.
+  // Membuka pop-up konfirmasi halaman terakhir sebelum memeriksa kelulusan sesi.
+  function openPageConfirmModal() {
+    if (!hasSession || checkingProgress || isConnecting || isFinishing) return;
+
+    setShowTimerDoneModal(false);
+    setPageInput(String(safeCurrentPage));
+    setPageInputError(null);
+    setActionError(null);
+    setShowPageConfirmModal(true);
+  }
+
+  // Memvalidasi halaman terakhir lalu memeriksa kelayakan sesi ke backend.
+  async function handleConfirmPageAndCheck() {
+    if (!hasSession || checkingProgress) return;
+
+    const trimmed = pageInput.trim();
+    const parsed = Number(trimmed);
+
+    if (!trimmed || !Number.isInteger(parsed)) {
+      setPageInputError("Masukkan nomor halaman yang valid (bilangan bulat).");
+      return;
+    }
+
+    if (parsed < sessionStartPage) {
+      setPageInputError(
+        `Nomor halaman tidak boleh lebih kecil dari halaman terakhir yang tersimpan (${sessionStartPage}).`
+      );
+      return;
+    }
+
+    if (bookPageCount > 0 && parsed > bookPageCount) {
+      setPageInputError(
+        `Nomor halaman tidak boleh melebihi total halaman buku (${bookPageCount}).`
+      );
+      return;
+    }
+
+    setPageInputError(null);
+    setCurrentPage(parsed);
+    setShowPageConfirmModal(false);
+    setCheckingProgress(true);
+    setActionError(null);
+
+    try {
+      const result = await sesi.checkProgress();
+
+      if (!result) {
+        setActionError(
+          sesi.error ?? "Progres sesi gagal diperiksa. Silakan coba lagi."
+        );
+        return;
+      }
+
+      // Jika target sudah terpenuhi, langsung simpan dan arahkan ke halaman selesai.
+      if (result.passed) {
+        const finished = await sesi.finish(parsed);
+        if (!finished) {
+          setActionError(
+            sesi.error ?? "Sesi belum berhasil disimpan. Silakan coba lagi."
+          );
+          return;
+        }
+        stopAllSounds();
+        router.replace(
+          `/session/done?sessionId=${encodeURIComponent(finished.id)}`
+        );
+        return;
+      }
+
+      // Jika target belum terpenuhi, tampilkan pop-up pengingat.
+      setProgressResult(result);
+      setShowFinishModal(true);
+    } finally {
+      setCheckingProgress(false);
+    }
+  }
+
+  // Memeriksa kelayakan sesi sebelum menyelesaikannya (dipakai juga saat batas peringatan tercapai).
   async function handleCheckProgress() {
     if (!hasSession || checkingProgress) return;
 
@@ -271,6 +416,7 @@ function CamSessionInner() {
         return;
       }
 
+      stopAllSounds();
       router.replace(
         `/session/done?sessionId=${encodeURIComponent(result.id)}`
       );
@@ -294,6 +440,7 @@ function CamSessionInner() {
         return;
       }
 
+      stopAllSounds();
       router.replace("/target");
     } finally {
       setCancelling(false);
@@ -428,13 +575,42 @@ function CamSessionInner() {
               Sesi Membaca Cerdas
             </h1>
 
-            <Link
-              href="/profile"
-              aria-label="Profil"
-              className="w-9 h-9 rounded-full bg-[#006590] text-white flex items-center justify-center border-2 border-[#004c6e]"
-            >
-              <User className="w-4 h-4" />
-            </Link>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  const next = !soundEnabled;
+                  setSoundEnabled(next);
+                  if (next) unlockAudio();
+                  else stopAllSounds();
+                }}
+                aria-label={
+                  soundEnabled
+                    ? "Matikan suara notifikasi"
+                    : "Nyalakan suara notifikasi"
+                }
+                title={
+                  soundEnabled ? "Suara notifikasi aktif" : "Suara notifikasi mati"
+                }
+                className={`w-9 h-9 rounded-xl tactile-btn-secondary flex items-center justify-center ${
+                  soundEnabled ? "text-[#1cb0f6]" : "text-[#94a3b8]"
+                }`}
+              >
+                {soundEnabled ? (
+                  <Volume2 className="w-4 h-4" />
+                ) : (
+                  <VolumeX className="w-4 h-4" />
+                )}
+              </button>
+
+              <Link
+                href="/profile"
+                aria-label="Profil"
+                className="w-9 h-9 rounded-full bg-[#006590] text-white flex items-center justify-center border-2 border-[#004c6e]"
+              >
+                <User className="w-4 h-4" />
+              </Link>
+            </div>
           </div>
         </header>
 
@@ -582,7 +758,7 @@ function CamSessionInner() {
 
                 <button
                   type="button"
-                  onClick={() => void handleCheckProgress()}
+                  onClick={openPageConfirmModal}
                   disabled={
                     checkingProgress ||
                     isConnecting ||
@@ -839,7 +1015,7 @@ function CamSessionInner() {
           {hasSession && (
             <button
               type="button"
-              onClick={() => void handleCheckProgress()}
+              onClick={openPageConfirmModal}
               disabled={checkingProgress || isConnecting || isFinishing}
               className="w-full tactile-btn-primary rounded-2xl py-3.5 px-4 flex items-center justify-center gap-2 font-display font-bold text-sm uppercase tracking-wider disabled:opacity-50"
             >
@@ -857,120 +1033,229 @@ function CamSessionInner() {
         {showWarningModal && (
           <div className="fixed inset-0 z-50 bg-[#121c28]/70 backdrop-blur-xs flex items-center justify-center p-4">
             <div className="w-full max-w-sm tactile-card rounded-3xl p-6 text-center space-y-4">
-              <div className="w-14 h-14 rounded-full bg-[#fff4cc] border-2 border-[#ffc800] text-[#ff9600] flex items-center justify-center mx-auto">
-                <AlertTriangle className="w-7 h-7" />
-              </div>
+              <WarningBadge />
 
-              <div>
+              <div className="space-y-1.5">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#fff4cc] border border-[#ffc800] text-[#925900] text-[11px] font-display font-bold uppercase">
+                  Peringatan {sesi.warningCount}/{sesi.maxWarnings}
+                </span>
                 <h2 className="font-display font-bold text-lg text-[#121c28]">
                   Reading Not Detected
                 </h2>
-                <p className="text-xs sm:text-sm text-[#6e7881] mt-1.5 leading-relaxed">
-                  Kamera belum mendeteksi aktivitas membaca. Pastikan wajah
-                  dan buku berada dalam posisi yang sesuai.
+                <p className="text-xs sm:text-sm text-[#6e7881] leading-relaxed">
+                  {sesi.warningCause === "absent"
+                    ? "Wajah tidak terdeteksi oleh kamera. Pastikan posisi duduk dan buku berada di dalam frame."
+                    : "Kamera tidak mendeteksi buku atau aktivitas membacamu. Pastikan buku berada di dalam frame dan pencahayaan cukup."}
                 </p>
               </div>
 
               <div className="bg-[#f0f6ff] border-2 border-[#dfe9fa] rounded-2xl p-3.5 text-left space-y-2 text-xs text-[#3e4850]">
                 <div className="flex items-center gap-2 font-semibold">
                   <Camera className="w-4 h-4 text-[#1cb0f6] shrink-0" />
-                  <span>Periksa posisi kamera dan buku</span>
+                  <span>Arahkan kamera ke halaman buku</span>
                 </div>
                 <div className="flex items-center gap-2 font-semibold">
                   <Sun className="w-4 h-4 text-[#ff9600] shrink-0" />
-                  <span>Pastikan pencahayaan cukup</span>
+                  <span>Aktifkan Ring Light jika ruangan redup</span>
                 </div>
               </div>
 
-              <button
-                type="button"
-                onClick={() => void handleResume()}
-                className="w-full tactile-btn-primary rounded-xl py-2.5 px-4 font-display font-bold text-sm"
-              >
-                Lanjutkan Membaca
-              </button>
+              <div className="space-y-2.5 pt-1">
+                <button
+                  type="button"
+                  onClick={() => void handleResume()}
+                  className="w-full tactile-btn-primary rounded-xl py-2.5 px-4 font-display font-bold text-sm"
+                >
+                  Lanjutkan Membaca
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowWarningModal(false)}
+                  className="w-full tactile-btn-secondary rounded-xl py-2.5 px-4 font-display font-bold text-sm"
+                >
+                  Jeda Sesi
+                </button>
+              </div>
             </div>
           </div>
         )}
 
-        {/* Finish confirmation modal */}
-        {showFinishModal && (
+        {/* Timer Complete Modal */}
+        {showTimerDoneModal && (
           <div className="fixed inset-0 z-50 bg-[#121c28]/70 backdrop-blur-xs flex items-center justify-center p-4">
-            <div className="w-full max-w-sm tactile-card rounded-3xl p-5 space-y-4">
+            <ConfettiRain />
+            <div className="relative z-50 w-full max-w-sm tactile-card rounded-3xl p-6 text-center space-y-4">
+              <div className="space-y-1.5">
+                <h2 className="font-display font-bold text-lg text-[#121c28]">
+                  Target Waktu Tercapai!
+                </h2>
+                <p className="text-xs sm:text-sm text-[#6e7881] leading-relaxed">
+                  Selamat! Kamu sudah mencapai target membaca{" "}
+                  <span className="font-bold text-[#121c28]">
+                    {targetMinutes} menit
+                  </span>
+                  . Pilih untuk menyelesaikan sesi atau lanjut membaca.
+                </p>
+              </div>
+
+              <div className="space-y-2.5 pt-1">
+                <button
+                  type="button"
+                  onClick={openPageConfirmModal}
+                  className="w-full tactile-btn-primary rounded-xl py-2.5 px-4 font-display font-bold text-sm"
+                >
+                  Selesaikan Sesi
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowTimerDoneModal(false)}
+                  className="w-full tactile-btn-secondary rounded-xl py-2.5 px-4 font-display font-bold text-sm"
+                >
+                  Lanjut Membaca
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Last Page Confirmation Modal */}
+        {showPageConfirmModal && (
+          <div className="fixed inset-0 z-50 bg-[#121c28]/70 backdrop-blur-xs flex items-center justify-center p-4">
+            <div className="w-full max-w-sm tactile-card rounded-3xl p-6 space-y-4">
               <div className="flex items-center justify-between">
                 <h2 className="font-display font-bold text-lg text-[#121c28]">
-                  Pemeriksaan Sesi
+                  Konfirmasi Halaman Terakhir
                 </h2>
                 <button
                   type="button"
-                  onClick={() => setShowFinishModal(false)}
+                  onClick={() => setShowPageConfirmModal(false)}
                   className="text-[#6e7881]"
-                  aria-label="Tutup"
+                  aria-label="Kembali"
                 >
                   <X className="w-5 h-5" />
                 </button>
               </div>
 
-              {progressResult && (
-                <>
-                  <div className="rounded-xl bg-[#f0f6ff] p-3 space-y-2 text-xs">
-                    <p className="font-bold text-[#121c28]">
-                      Durasi aktif: {formatClock(progressResult.active_s)}
-                      {" / "}
-                      {formatClock(progressResult.target_s)}
-                    </p>
-                    <p className="font-bold text-[#121c28]">
-                      Durasi membaca: {formatClock(progressResult.reading_s)}
-                      {" / "}
-                      {formatClock(progressResult.required_reading_s)}
-                    </p>
-                  </div>
+              <p className="text-xs sm:text-sm text-[#6e7881] leading-relaxed">
+                Pastikan nomor halaman terakhir yang berhasil kamu baca pada{" "}
+                <span className="font-bold text-[#121c28]">
+                  {activeBook?.book.title ?? "buku ini"}
+                </span>
+                .
+              </p>
 
-                  <div
-                    className={`rounded-xl p-3 text-xs ${progressResult.passed
-                        ? "bg-[#eafaf1] text-[#166534]"
-                        : "bg-[#fff8e1] text-[#755b00]"
-                      }`}
-                  >
-                    <p className="font-bold">
-                      {progressResult.passed
-                        ? "Target sesi terpenuhi!"
-                        : "Target sesi belum terpenuhi."}
-                    </p>
-                    <p className="mt-1">
-                      {progressResult.passed
-                        ? "Kamu dapat menyelesaikan sesi dan menyimpan hasilnya."
-                        : "Kamu bisa melanjutkan membaca atau mengakhiri sesi tanpa memperoleh XP dan streak."}
-                    </p>
-                  </div>
-                </>
-              )}
+              <div className="space-y-2">
+                <label
+                  htmlFor="confirm-end-page"
+                  className="block font-display text-[11px] font-bold uppercase tracking-wider text-[#3e4850]"
+                >
+                  Halaman Terakhir
+                </label>
+                <input
+                  id="confirm-end-page"
+                  type="number"
+                  inputMode="numeric"
+                  min={sessionStartPage}
+                  max={bookPageCount > 0 ? bookPageCount : undefined}
+                  value={pageInput}
+                  onChange={(e) => {
+                    setPageInput(e.target.value);
+                    setPageInputError(null);
+                  }}
+                  className="w-full rounded-2xl bg-[#f7f9fc] border-2 border-[#e2e8f0] px-4 py-3 font-display font-bold text-lg text-[#121c28] text-center focus:outline-none focus:border-[#1cb0f6] focus:bg-white"
+                />
+                <p className="text-[11px] text-[#6e7881]">
+                  Minimal halaman {sessionStartPage}
+                  {bookPageCount > 0 ? ` dari ${bookPageCount} halaman` : ""}
+                </p>
+                {pageInputError && (
+                  <p role="alert" className="text-xs font-semibold text-red-600">
+                    {pageInputError}
+                  </p>
+                )}
+              </div>
+
+              <div className="space-y-2.5 pt-1">
+                <button
+                  type="button"
+                  onClick={() => void handleConfirmPageAndCheck()}
+                  disabled={checkingProgress}
+                  className="w-full tactile-btn-primary rounded-xl py-2.5 px-4 font-display font-bold text-sm disabled:opacity-50"
+                >
+                  {checkingProgress
+                    ? "Memeriksa Progres..."
+                    : "Konfirmasi dan Selesaikan"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowPageConfirmModal(false)}
+                  disabled={checkingProgress}
+                  className="w-full tactile-btn-secondary rounded-xl py-2.5 px-4 font-display font-bold text-sm disabled:opacity-50"
+                >
+                  Kembali
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Target Belum Terpenuhi Modal */}
+        {showFinishModal && (
+          <div className="fixed inset-0 z-50 bg-[#121c28]/70 backdrop-blur-xs flex items-center justify-center p-4">
+            <div className="w-full max-w-sm tactile-card rounded-3xl p-6 text-center space-y-4">
+              <WarningBadge />
+
+              <div className="space-y-2">
+                <h2 className="font-display font-bold text-lg text-[#121c28]">
+                  Target sesi belum terpenuhi.
+                </h2>
+                {progressResult && (
+                  <p className="text-sm font-display font-bold text-[#e07800]">
+                    {progressResult.target_s > progressResult.active_s
+                      ? `Ayo, sisa ${Math.max(
+                          1,
+                          Math.ceil(
+                            (progressResult.target_s -
+                              progressResult.active_s) /
+                              60
+                          )
+                        )} menit lagi!`
+                      : "Ayo sedikit lagi untuk mencapai target membaca!"}
+                  </p>
+                )}
+                <p className="text-xs sm:text-sm text-[#6e7881] leading-relaxed">
+                  Kamu bisa melanjutkan membaca atau mengakhiri sesi tanpa
+                  memperoleh XP dan streak.
+                </p>
+              </div>
 
               {actionError && (
                 <p className="text-xs text-red-600">{actionError}</p>
               )}
 
-              <button
-                type="button"
-                onClick={() => void handleFinishSession()}
-                disabled={finishing}
-                className="w-full tactile-btn-primary rounded-xl py-3 font-display font-bold text-sm disabled:opacity-50"
-              >
-                {finishing
-                  ? "Menyimpan Hasil..."
-                  : "Akhiri dan Simpan Sesi"}
-              </button>
+              <div className="space-y-2.5 pt-1">
+                {!isFailed && (
+                  <button
+                    type="button"
+                    onClick={() => void handleResume()}
+                    disabled={finishing}
+                    className="w-full tactile-btn-primary rounded-xl py-2.5 px-4 font-display font-bold text-sm disabled:opacity-50"
+                  >
+                    Lanjutkan Membaca
+                  </button>
+                )}
 
-              {!isFailed && (
                 <button
                   type="button"
-                  onClick={() => void handleResume()}
+                  onClick={() => void handleFinishSession()}
                   disabled={finishing}
-                  className="w-full tactile-btn-secondary rounded-xl py-2.5 font-display font-bold text-sm disabled:opacity-50"
+                  className="w-full tactile-btn-secondary rounded-xl py-2.5 px-4 font-display font-bold text-sm disabled:opacity-50"
                 >
-                  Lanjutkan Membaca
+                  {finishing
+                    ? "Menyimpan Hasil..."
+                    : "Akhiri Tanpa XP & Streak"}
                 </button>
-              )}
+              </div>
             </div>
           </div>
         )}

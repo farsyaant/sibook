@@ -1,15 +1,21 @@
 "use client";
 
+import { useEffect } from "react";
 import Link from "next/link";
-import { AlertTriangle, Camera, Sun } from "lucide-react";
+import { Camera, Sun } from "lucide-react";
+import { WarningBadge } from "@/components/SessionEffects";
+import { playWarningSound, stopAllSounds } from "@/lib/sound";
 
 export default function WarningPage() {
+  useEffect(() => {
+    playWarningSound();
+    return () => stopAllSounds();
+  }, []);
+
   return (
     <div className="min-h-screen bg-[#121c28]/85 flex items-center justify-center p-4">
       <div className="w-full max-w-sm tactile-card rounded-3xl p-6 text-center space-y-4">
-        <div className="w-14 h-14 rounded-full bg-[#fff4cc] border-2 border-[#ffc800] text-[#ff9600] flex items-center justify-center mx-auto">
-          <AlertTriangle className="w-7 h-7" />
-        </div>
+        <WarningBadge />
 
         <div>
           <h1 className="font-display font-bold text-lg text-[#121c28]">
